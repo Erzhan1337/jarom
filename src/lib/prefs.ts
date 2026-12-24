@@ -22,6 +22,9 @@ interface Prefs {
   capture: CaptureKind
   /** Недавно открытое, только идентификаторы. */
   recent: string[]
+  /** Когда скачивали последнюю копию и до какого времени не напоминать. */
+  backupAt: number | null
+  backupSnoozed: number
 }
 
 const STORAGE_KEY = 'jarom:prefs'
@@ -42,6 +45,8 @@ function load(): Prefs {
     notes: { view: 'all', preview: false },
     capture: 'task',
     recent: [],
+    backupAt: null,
+    backupSnoozed: 0,
   }
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')

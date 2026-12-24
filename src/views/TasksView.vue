@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
 import { Plus } from '@lucide/vue'
 import { db } from '@/db'
 import type { Status } from '@/db/types'
 import { projects } from '@/db/projects'
-import { createTask, taskById, taskKey, tasks } from '@/db/tasks'
+import { createTask, taskKey, tasks } from '@/db/tasks'
 import { addDays, today } from '@/lib/dates'
 import { prefs } from '@/lib/prefs'
+import { useSelectedTask } from '@/lib/selected-task'
 import { openTask } from '@/lib/task-actions'
 import { TASK_VIEWS, groupTasks, inView, matchesFilter, sortTasks, type TaskView } from '@/lib/task-query'
 import { attempt, toast } from '@/lib/toast'
@@ -21,8 +21,6 @@ import TaskPanel from '@/components/TaskPanel.vue'
 import ViewTabs from '@/components/ViewTabs.vue'
 
 const props = defineProps<{ view: TaskView }>()
-const route = useRoute()
-const router = useRouter()
 
 watch(() => props.view, (view) => (prefs.tasks.view = view), { immediate: true })
 
@@ -41,22 +39,7 @@ const counts = computed(() => {
   return { today: count('today'), overdue: count('overdue') } as Partial<Record<TaskView, number>>
 })
 
-const selected = computed(() => (typeof route.query.task === 'string' ? taskById.value.get(route.query.task) : undefined))
-
-function close() {
-  const id = selected.value?.id
-  void router.replace({ path: route.path }).then(() => {
-    if (id) document.querySelector<HTMLElement>(`[data-task="${id}"] [data-row]`)?.focus()
-  })
-}
-
-function onEscape(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || event.defaultPrevented || !selected.value) return
-  if (document.querySelector('[role="dialog"], [role="menu"]')) return
-  close()
-}
-onMounted(() => window.addEventListener('keydown', onEscape))
-onBeforeUnmount(() => window.removeEventListener('keydown', onEscape))
+const { selected, close } = useSelectedTask()
 
 const draft = ref('')
 

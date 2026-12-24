@@ -4,6 +4,8 @@ import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import { Monitor, Moon, Sun } from '@lucide/vue'
 import { prefs, type Theme } from '@/lib/prefs'
 import { toast } from '@/lib/toast'
+import { applyUpdate, install, installPrompt, installed, offlineReady, updateReady } from '@/lib/pwa'
+import BackupPanel from '@/components/BackupPanel.vue'
 import PageHeader from '@/components/PageHeader.vue'
 
 const themes: { value: Theme; label: string; icon: Component }[] = [
@@ -37,8 +39,22 @@ async function requestPersistence() {
       </RadioGroupRoot>
     </section>
 
+    <BackupPanel />
+
     <section>
-      <h2>Данные</h2>
+      <h2>Без интернета</h2>
+      <template v-if="updateReady">
+        <p>Вышла новая версия сайта. Обновление перезагрузит страницу, записи останутся.</p>
+        <button class="btn" type="button" @click="applyUpdate">Обновить</button>
+      </template>
+      <p>{{ offlineReady ? 'Сайт сохранён в браузере и открывается без интернета.' : 'Сайт ещё не сохранён в браузере, без интернета он не откроется.' }}</p>
+      <p v-if="installed">Сайт установлен как отдельное окно.</p>
+      <button v-else-if="installPrompt" class="btn" type="button" @click="install">Установить как приложение</button>
+      <p v-else>Чтобы открывать его отдельным окном, выберите в меню браузера «Установить» или «Добавить на главный экран».</p>
+    </section>
+
+    <section>
+      <h2>Хранение</h2>
       <p>
         Всё хранится только в этом браузере. На другом устройстве записей не будет, а очистка данных сайта их удалит.
       </p>

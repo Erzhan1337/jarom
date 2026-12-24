@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { NOTE_VIEWS } from './lib/note-query'
 import { prefs } from './lib/prefs'
 import { TASK_VIEWS } from './lib/task-query'
+import HomeView from './views/HomeView.vue'
 import TasksView from './views/TasksView.vue'
 import ProjectsView from './views/ProjectsView.vue'
 
@@ -9,6 +10,7 @@ import ProjectsView from './views/ProjectsView.vue'
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    { path: '/', component: HomeView, meta: { title: 'Главная' } },
     { path: '/tasks', redirect: () => `/tasks/${prefs.tasks.view}` },
     {
       path: `/tasks/:view(${Object.keys(TASK_VIEWS).join('|')})`,
@@ -26,7 +28,7 @@ export const router = createRouter({
     { path: '/projects', component: ProjectsView, meta: { title: 'Проекты' } },
     { path: '/projects/:id', component: () => import('./views/ProjectView.vue'), props: true },
     { path: '/settings', component: () => import('./views/SettingsView.vue'), meta: { title: 'Настройки' } },
-    { path: '/:rest(.*)*', redirect: '/tasks' },
+    { path: '/:rest(.*)*', redirect: '/' },
   ],
 })
 

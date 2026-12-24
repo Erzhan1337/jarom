@@ -19,7 +19,7 @@ const isCurrent = (path: string) => route.path === path || (path !== '/projects'
 function select(id: string | null) {
   prefs.scope = id
   ui.mobileNavOpen = false
-  if (/^\/(tasks|notes)\//.test(route.path)) return
+  if (/^\/$|^\/(tasks|notes)\//.test(route.path)) return
   void router.push(id ? `/projects/${id}` : '/projects')
 }
 

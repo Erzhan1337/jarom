@@ -26,7 +26,7 @@ const undo = (snapshot: Task[]) => ({
 
 export function openTask(id: string) {
   const route = router.currentRoute.value
-  const path = route.path.startsWith('/tasks/') ? route.path : '/tasks/list'
+  const path = route.path === '/' || route.path.startsWith('/tasks/') ? route.path : '/tasks/list'
   void router.push({ path, query: { task: id } })
 }
 

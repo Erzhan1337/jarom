@@ -1,5 +1,5 @@
 import { computed, type Component } from 'vue'
-import { Archive, CalendarClock, CircleAlert, FileText, FolderOpen, Keyboard, Layers, Moon, PanelLeft, Plus, Search, SquarePen, Star, Sun, Sunrise, Trash2, Zap } from '@lucide/vue'
+import { Archive, CalendarClock, CircleAlert, DatabaseBackup, FileText, FolderOpen, Keyboard, Layers, Moon, PanelLeft, Plus, Search, SquarePen, Star, Sun, Sunrise, Trash2, Zap } from '@lucide/vue'
 import { STATUSES, type Note, type Project, type Task } from '@/db/types'
 import { noteById, notes } from '@/db/notes'
 import { projectById, projects } from '@/db/projects'
@@ -115,6 +115,7 @@ const extraCommands: { title: string; keywords?: string; icon: Component; run: (
   { title: 'Избранные заметки', icon: Star, run: go('/notes/favorites') },
   { title: 'Архив заметок', icon: Archive, run: go('/notes/archive') },
   { title: 'Корзина заметок', icon: Trash2, run: go('/notes/trash') },
+  { title: 'Сделать или восстановить копию', keywords: 'резервная backup экспорт импорт', icon: DatabaseBackup, run: go('/settings') },
   { title: 'Тёмная тема', keywords: 'dark', icon: Moon, run: () => (prefs.theme = 'dark') },
   { title: 'Светлая тема', keywords: 'light', icon: Sun, run: () => (prefs.theme = 'light') },
 ]

@@ -43,9 +43,9 @@ export function formatDay(day: string, now: string): string {
   return relative(day, now) ?? (day.slice(0, 4) === now.slice(0, 4) ? short : withYear).format(fromDay(day))
 }
 
-export function formatDayLong(day: string, now: string): string {
+export function formatDayLong(day: string, now?: string): string {
   const text = long.format(fromDay(day))
-  const name = relative(day, now)
+  const name = now && relative(day, now)
   return name ? `${name}, ${text}` : text[0]!.toUpperCase() + text.slice(1)
 }
 
