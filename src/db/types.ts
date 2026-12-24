@@ -33,3 +33,61 @@ export interface Project {
 }
 
 export type ProjectInput = Omit<Project, 'id' | 'createdAt' | 'updatedAt'>
+
+export const STATUSES = {
+  backlog: 'Backlog',
+  todo: 'To Do',
+  progress: 'In Progress',
+  review: 'In Review',
+  done: 'Done',
+} as const
+export type Status = keyof typeof STATUSES
+
+/** От важного к неважному: порядок используется в сортировке. */
+export const PRIORITIES = {
+  urgent: 'Urgent',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+  none: 'No Priority',
+} as const
+export type Priority = keyof typeof PRIORITIES
+
+export interface ChecklistItem {
+  id: string
+  text: string
+  done: boolean
+}
+
+export interface Task {
+  id: string
+  projectId: string | null
+  /** Номер внутри проекта. Вместе с префиксом даёт идентификатор API-42. */
+  number: number
+  parentId: string | null
+  title: string
+  description: string
+  status: Status
+  priority: Priority
+  tags: string[]
+  /** Локальная дата YYYY-MM-DD: срок не должен сдвигаться со сменой часового пояса. */
+  due: string | null
+  checklist: ChecklistItem[]
+  links: string[]
+  /** Место в колонке доски, меньше значит выше. */
+  order: number
+  createdAt: number
+  updatedAt: number
+  completedAt: number | null
+  archivedAt: number | null
+}
+
+export type TaskPatch = Partial<
+  Pick<Task, 'title' | 'description' | 'status' | 'priority' | 'tags' | 'due' | 'checklist' | 'links' | 'projectId'>
+>
+
+/** Последний выданный номер задачи. Хранится отдельно, чтобы номера удалённых задач не повторялись. */
+export interface Counter {
+  id: string
+  last: number
+}

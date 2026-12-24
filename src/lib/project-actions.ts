@@ -1,4 +1,4 @@
-import { Copy, ExternalLink, GitBranch, Pencil, Trash2 } from '@lucide/vue'
+import { Copy, ExternalLink, GitBranch, Pencil, SquareArrowOutUpRight, Trash2 } from '@lucide/vue'
 import { ENVIRONMENTS, type Environment, type Project } from '@/db/types'
 import { deleteProject, restoreProject } from '@/db/projects'
 import type { MenuEntry } from './menu'
@@ -11,23 +11,23 @@ export function openUrl(url: string) {
 }
 
 export async function removeProject(project: Project) {
-  const done = await attempt(async () => {
-    await deleteProject(project.id)
-    return true
-  }, 'Не удалось удалить проект')
-  if (!done) return
+  const deleted = await attempt(() => deleteProject(project), 'Не удалось удалить проект')
+  if (!deleted) return
   if (router.currentRoute.value.params.id === project.id) void router.push('/projects')
-  toast(`Проект «${project.name}» удалён`, {
+  toast(`Проект «${project.name}» удалён${deleted.tasks.length ? ', его задачи остались без проекта' : ''}`, {
     action: {
       label: 'Вернуть',
-      run: () => void attempt(() => restoreProject(project), 'Не удалось вернуть проект'),
+      run: () => void attempt(() => restoreProject(deleted), 'Не удалось вернуть проект'),
     },
   })
 }
 
 export function projectMenu(project: Project): MenuEntry[] {
   const envs = (Object.keys(ENVIRONMENTS) as Environment[]).filter((env) => project.envs[env])
-  const entries: MenuEntry[] = [{ label: 'Изменить', icon: Pencil, run: () => editProject(project.id) }]
+  const entries: MenuEntry[] = [
+    { label: 'Страница проекта', icon: SquareArrowOutUpRight, run: () => void router.push(`/projects/${project.id}`) },
+    { label: 'Изменить', icon: Pencil, run: () => editProject(project.id) },
+  ]
   if (project.repoUrl) {
     entries.push(
       'separator',

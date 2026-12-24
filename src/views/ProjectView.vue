@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
-import { Copy, Ellipsis, GitBranch, Pencil } from '@lucide/vue'
+import { computed, watch, watchEffect } from 'vue'
+import { CircleCheckBig, Copy, Ellipsis, GitBranch, Pencil } from '@lucide/vue'
 import { ENVIRONMENTS, type Environment } from '@/db/types'
 import { projectById, projects } from '@/db/projects'
+import { tasks } from '@/db/tasks'
+import { prefs } from '@/lib/prefs'
 import { projectMenu } from '@/lib/project-actions'
 import { copyText } from '@/lib/toast'
 import { editProject } from '@/lib/ui'
@@ -15,6 +17,11 @@ import Tip from '@/components/Tip.vue'
 
 const props = defineProps<{ id: string }>()
 const project = computed(() => projectById.value.get(props.id))
+
+// Открытая страница проекта заодно выбирает его: в «Задачах» сразу будут его записи.
+watch(() => project.value?.id, (id) => id && (prefs.scope = id), { immediate: true })
+
+const openTasks = computed(() => (tasks.value ?? []).filter((t) => t.projectId === props.id && !t.archivedAt && t.status !== 'done').length)
 
 const links = computed(() => {
   const p = project.value
@@ -41,6 +48,8 @@ watchEffect(() => {
     </PageHeader>
 
     <div class="content" :style="{ '--spine': `var(--c-${project.color})` }">
+      <RouterLink class="btn tasks-link" to="/tasks"><CircleCheckBig class="icon" />{{ openTasks ? `Открытые задачи: ${openTasks}` : 'Задачи проекта' }}</RouterLink>
+
       <p v-if="project.description" class="description">{{ project.description }}</p>
 
       <ul v-if="links.length" class="links">
@@ -83,6 +92,10 @@ watchEffect(() => {
   border-left: 3px solid var(--spine);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.tasks-link {
+  justify-self: start;
 }
 
 .hint {

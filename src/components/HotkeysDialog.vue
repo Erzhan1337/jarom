@@ -8,6 +8,11 @@ import KeyCombo from './KeyCombo.vue'
 
 // Эти клавиши обрабатывают сами окна и списки, поэтому в реестре их нет.
 const builtin = [
+  { combo: 'KeyS', label: 'Статус', group: 'Задача под фокусом' },
+  { combo: 'KeyP', label: 'Приоритет', group: 'Задача под фокусом' },
+  { combo: 'KeyD', label: 'Срок', group: 'Задача под фокусом' },
+  { combo: 'Space', keys: 'Пробел', label: 'Завершить', group: 'Задача под фокусом' },
+  { combo: 'Delete', label: 'Удалить', group: 'Задача под фокусом' },
   { combo: 'ArrowUp', keys: '↑ ↓', label: 'Перейти по списку', group: 'В списках и окнах' },
   { combo: 'Enter', label: 'Открыть выбранное', group: 'В списках и окнах' },
   { combo: 'Ctrl+Enter', label: 'Сохранить', group: 'В списках и окнах' },

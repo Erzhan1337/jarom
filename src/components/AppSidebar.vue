@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
-import { Keyboard, PanelLeft, Plus } from '@lucide/vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Keyboard, Layers, PanelLeft, Plus } from '@lucide/vue'
 import { sections } from '@/sections'
 import { projects } from '@/db/projects'
 import { prefs } from '@/lib/prefs'
@@ -12,6 +12,16 @@ import ProjectMark from './ProjectMark.vue'
 import Tip from './Tip.vue'
 
 const route = useRoute()
+const router = useRouter()
+const isCurrent = (path: string) => route.path === path || (path === '/tasks' && route.path.startsWith('/tasks/'))
+
+/** Переключает проект. В разделе с записями остаёмся в нём, иначе открываем страницу проекта. */
+function select(id: string | null) {
+  prefs.scope = id
+  ui.mobileNavOpen = false
+  if (route.path.startsWith('/tasks/')) return
+  void router.push(id ? `/projects/${id}` : '/projects')
+}
 // На узком экране панель выезжает поверх и всегда показывает подписи.
 const collapsed = computed(() => prefs.sidebarCollapsed && !ui.mobileNavOpen)
 </script>
@@ -36,17 +46,17 @@ const collapsed = computed(() => prefs.sidebarCollapsed && !ui.mobileNavOpen)
 
     <nav aria-label="Разделы">
       <Tip
-        v-for="(section, i) in sections"
+        v-for="section in sections"
         :key="section.path"
         :text="section.label"
-        :combo="`Alt+Digit${i + 1}`"
+        :combo="`Alt+Digit${section.digit}`"
         side="right"
       >
         <RouterLink
           class="item"
           :to="section.path"
-          :class="{ current: route.path === section.path }"
-          :aria-current="route.path === section.path ? 'page' : undefined"
+          :class="{ current: isCurrent(section.path) }"
+          :aria-current="isCurrent(section.path) ? 'page' : undefined"
           :aria-label="section.label"
         >
           <component :is="section.icon" class="icon" /><span class="label">{{ section.label }}</span>
@@ -63,18 +73,24 @@ const collapsed = computed(() => prefs.sidebarCollapsed && !ui.mobileNavOpen)
           </button>
         </Tip>
       </div>
+      <Tip v-if="projects?.length" text="Записи всех проектов" combo="Alt+Digit0" side="right">
+        <button class="item project" type="button" :class="{ current: !prefs.scope }" :aria-pressed="!prefs.scope" aria-label="Все проекты" @click="select(null)">
+          <Layers class="icon" /><span class="label">Все проекты</span>
+        </button>
+      </Tip>
       <ActionMenu v-for="project in projects" :key="project.id" kind="context" :entries="projectMenu(project)">
-        <RouterLink
+        <button
           class="item project"
-          :to="`/projects/${project.id}`"
+          type="button"
           :title="project.name"
           :style="{ '--spine': `var(--c-${project.color})` }"
-          :class="{ current: route.params.id === project.id }"
-          :aria-current="route.params.id === project.id ? 'page' : undefined"
+          :class="{ current: prefs.scope === project.id }"
+          :aria-pressed="prefs.scope === project.id"
           :aria-label="project.name"
+          @click="select(project.id)"
         >
           <ProjectMark :project="project" /><span class="label">{{ project.name }}</span>
-        </RouterLink>
+        </button>
       </ActionMenu>
     </nav>
 
@@ -178,7 +194,7 @@ h2 {
   position: absolute;
   inset: 5px auto 5px 0;
   width: 3px;
-  background: var(--spine);
+  background: var(--spine, var(--line-strong));
 }
 
 .item .label {

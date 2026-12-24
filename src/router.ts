@@ -1,14 +1,24 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { prefs } from './lib/prefs'
+import { TASK_VIEWS } from './lib/task-query'
+import TasksView from './views/TasksView.vue'
 import ProjectsView from './views/ProjectsView.vue'
 
 // Адреса после # не требуют настройки сервера: GitHub Pages отдаёт только index.html.
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    { path: '/tasks', redirect: () => `/tasks/${prefs.tasks.view}` },
+    {
+      path: `/tasks/:view(${Object.keys(TASK_VIEWS).join('|')})`,
+      component: TasksView,
+      props: (to) => ({ view: to.params.view }),
+      meta: { title: 'Задачи' },
+    },
     { path: '/projects', component: ProjectsView, meta: { title: 'Проекты' } },
     { path: '/projects/:id', component: () => import('./views/ProjectView.vue'), props: true },
     { path: '/settings', component: () => import('./views/SettingsView.vue'), meta: { title: 'Настройки' } },
-    { path: '/:rest(.*)*', redirect: '/projects' },
+    { path: '/:rest(.*)*', redirect: '/tasks' },
   ],
 })
 

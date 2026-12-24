@@ -5,10 +5,10 @@ import './styles/base.css'
 import './lib/prefs'
 import App from './App.vue'
 import { router } from './router'
-import { connectProjects } from './db/projects'
+import { connectDb } from './db/live'
 import { listenHotkeys } from './lib/hotkeys'
 
-connectProjects()
+connectDb()
 listenHotkeys()
 
 // Просим браузер не удалять данные сайта при нехватке места.

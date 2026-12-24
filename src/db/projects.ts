@@ -1,23 +1,11 @@
-import { computed, shallowRef } from 'vue'
-import { liveQuery, type Subscription } from 'dexie'
+import { computed } from 'vue'
 import { db } from './index'
-import type { Project, ProjectInput } from './types'
+import { liveList } from './live'
+import { nextNumber } from './counters'
+import type { Project, ProjectInput, Task } from './types'
 import { uniqueKey } from '@/lib/project-key'
 
-/** undefined, пока база не ответила. */
-export const projects = shallowRef<Project[]>()
-export const dbError = shallowRef<unknown>()
-
-let subscription: Subscription | undefined
-
-export function connectProjects() {
-  subscription?.unsubscribe()
-  dbError.value = undefined
-  subscription = liveQuery(() => db.projects.orderBy('createdAt').toArray()).subscribe({
-    next: (rows) => (projects.value = rows),
-    error: (error) => (dbError.value = error),
-  })
-}
+export const projects = liveList(() => db.projects.orderBy('createdAt').toArray())
 
 export const projectById = computed(() => new Map(projects.value?.map((p) => [p.id, p])))
 
@@ -46,14 +34,28 @@ export async function updateProject(id: string, input: ProjectInput) {
   if (!changed) throw new Error('Проект не найден')
 }
 
-export async function deleteProject(id: string) {
-  await db.projects.delete(id)
+export interface DeletedProject {
+  project: Project
+  tasks: Pick<Task, 'id' | 'number'>[]
 }
 
-/** Возвращает удалённый проект. Если его ключ успели занять, подбирает свободный. */
-export async function restoreProject(project: Project) {
-  await db.transaction('rw', db.projects, async () => {
+/** Удаляет проект, а его задачи оставляет без проекта. Возвращает всё нужное для отмены. */
+export function deleteProject(project: Project): Promise<DeletedProject> {
+  return db.transaction('rw', db.projects, db.tasks, db.counters, async () => {
+    const tasks = await db.tasks.where('projectId').equals(project.id).toArray()
+    for (const task of tasks) {
+      await db.tasks.update(task.id, { projectId: null, number: await nextNumber(null) })
+    }
+    await db.projects.delete(project.id)
+    return { project, tasks: tasks.map(({ id, number }) => ({ id, number })) }
+  })
+}
+
+/** Возвращает проект вместе с задачами. Если префикс успели занять, подбирает свободный. */
+export async function restoreProject({ project, tasks }: DeletedProject) {
+  await db.transaction('rw', db.projects, db.tasks, async () => {
     const taken = (await db.projects.toArray()).map((p) => p.key)
     await db.projects.put({ ...project, key: uniqueKey(project.key, taken) })
+    for (const { id, number } of tasks) await db.tasks.update(id, { projectId: project.id, number })
   })
 }

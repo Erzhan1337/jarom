@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TooltipProvider } from 'reka-ui'
-import { connectProjects, dbError, projects } from '@/db/projects'
+import { connectDb, dbError } from '@/db/live'
+import { projects } from '@/db/projects'
 import { useHotkeys } from '@/lib/hotkeys'
 import { prefs } from '@/lib/prefs'
 import { editProject, ui } from '@/lib/ui'
@@ -10,6 +11,7 @@ import { sections } from '@/sections'
 import AppSidebar from '@/components/AppSidebar.vue'
 import HotkeysDialog from '@/components/HotkeysDialog.vue'
 import ProjectEditor from '@/components/ProjectEditor.vue'
+import PickerHost from '@/components/PickerHost.vue'
 import ToastHost from '@/components/ToastHost.vue'
 
 const route = useRoute()
@@ -17,12 +19,13 @@ const router = useRouter()
 const main = ref<HTMLElement>()
 
 useHotkeys([
-  ...sections.map((section, i) => ({
-    combo: `Alt+Digit${i + 1}`,
+  ...sections.map((section) => ({
+    combo: `Alt+Digit${section.digit}`,
     label: section.label,
     group: 'Переходы',
     run: () => void router.push(section.path),
   })),
+  { combo: 'Alt+KeyT', label: 'Новая задача', group: 'Создать', run: () => void newTask() },
   { combo: 'Alt+KeyP', label: 'Новый проект', group: 'Создать', run: () => editProject(null) },
   {
     combo: 'Ctrl+KeyB',
@@ -30,16 +33,29 @@ useHotkeys([
     group: 'Вид',
     run: () => (prefs.sidebarCollapsed = !prefs.sidebarCollapsed),
   },
+  { combo: 'Alt+Digit0', label: 'Все проекты', group: 'Переходы', run: () => (prefs.scope = null) },
+  { combo: 'Slash', label: 'Найти в задачах', group: 'Задачи', run: () => void focusField('task-search') },
   { combo: '?', label: 'Список клавиш', group: 'Вид', run: () => (ui.hotkeysOpen = true) },
 ])
 
 watch(
-  () => route.fullPath,
+  () => route.path,
   () => {
     ui.mobileNavOpen = false
     main.value?.scrollTo(0, 0)
   },
 )
+
+async function focusField(id: string) {
+  await nextTick()
+  document.getElementById(id)?.focus()
+}
+
+async function newTask() {
+  // Остаёмся на месте, если новая задача будет здесь видна.
+  if (!/^\/tasks\/(list|board|today|upcoming)$/.test(route.path)) await router.push('/tasks/list')
+  await focusField('quick-task')
+}
 
 function closeMobileNav() {
   ui.mobileNavOpen = false
@@ -57,12 +73,13 @@ function closeMobileNav() {
             Браузер не дал доступ к хранилищу сайта. Так бывает в приватном окне, при запрете данных сайтов
             или когда закончилось место на диске.
           </p>
-          <button class="btn btn-primary" type="button" @click="connectProjects">Повторить</button>
+          <button class="btn btn-primary" type="button" @click="connectDb">Повторить</button>
         </div>
         <p v-else-if="!projects" class="loading" role="status">Открываю базу…</p>
         <RouterView v-else />
       </main>
     </div>
+    <PickerHost />
     <ProjectEditor />
     <HotkeysDialog />
     <ToastHost />

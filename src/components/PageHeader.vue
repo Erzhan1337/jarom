@@ -12,6 +12,7 @@ defineProps<{ title: string }>()
     </button>
     <slot name="before" />
     <h1>{{ title }}</h1>
+    <slot name="after" />
     <div class="actions"><slot /></div>
   </header>
 </template>
@@ -23,6 +24,7 @@ defineProps<{ title: string }>()
   z-index: 10;
   display: flex;
   align-items: center;
+  flex: none;
   gap: var(--s2);
   height: var(--topbar);
   padding: 0 var(--s4) 0 var(--s5);
@@ -31,6 +33,8 @@ defineProps<{ title: string }>()
 }
 
 h1 {
+  flex: 0 1 auto;
+  min-width: 56px;
   overflow: hidden;
   font-size: var(--text-md);
   font-weight: 600;
