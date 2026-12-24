@@ -1,17 +1,46 @@
 import { fileURLToPath, URL } from 'node:url'
 
+import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
+/**
+ * Запрещает странице запускать чужие скрипты и отправлять данные куда-либо, кроме сервера синхронизации.
+ * Только в сборке: режиму разработки нужны встроенные скрипты.
+ */
+function contentPolicy(server: string): Plugin {
+  const policy = [
+    "default-src 'none'",
+    // wasm-unsafe-eval нужен Argon2, обычный eval остаётся запрещён.
+    "script-src 'self' 'wasm-unsafe-eval'",
+    // Редактор и всплывающие окна задают стили на ходу.
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    // Картинки в заметках показываются по ссылке.
+    "img-src 'self' data: https:",
+    `connect-src 'self' ${new URL(server).origin}`,
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ')
+  return {
+    name: 'content-policy',
+    apply: 'build',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' }],
+  }
+}
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Относительные пути: сборка работает и в /jarom/ на GitHub Pages, и на отдельном домене.
   base: './',
   plugins: [
     vue(),
     vueDevTools(),
+    contentPolicy(loadEnv(mode, import.meta.dirname, 'VITE_').VITE_SYNC_URL ?? 'http://localhost:8787'),
     VitePWA({
       // Новая версия ждёт согласия: перезагрузка посреди набора текста недопустима.
       registerType: 'prompt',
@@ -24,7 +53,7 @@ export default defineConfig({
       manifest: {
         name: 'Jarom',
         short_name: 'Jarom',
-        description: 'Задачи, заметки и проекты в одном месте',
+        description: 'Задачи, заметки, доступы и проекты в одном месте',
         lang: 'ru',
         start_url: './',
         scope: './',
@@ -48,4 +77,4 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
   },
-})
+}))

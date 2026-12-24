@@ -35,7 +35,7 @@ function reset() {
     <input id="task-search" v-model="filter.text" class="input search" type="search" placeholder="Найти в задачах" aria-label="Найти в задачах" @keydown.esc.stop="filter.text = ''">
 
     <DropdownMenuRoot>
-      <DropdownMenuTrigger class="btn" :class="{ on: count }">
+      <DropdownMenuTrigger class="btn" :class="{ on: count }" :aria-label="count ? `Фильтр, выбрано: ${count}` : 'Фильтр'">
         <ListFilter class="icon" /><span class="text">Фильтр</span><span v-if="count">{{ count }}</span>
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
@@ -63,7 +63,7 @@ function reset() {
     <button v-if="count || filter.text" class="icon-btn" type="button" aria-label="Сбросить фильтр" title="Сбросить фильтр" @click="reset"><X class="icon" /></button>
 
     <DropdownMenuRoot v-if="view === 'list'">
-      <DropdownMenuTrigger class="btn"><ArrowDownUp class="icon" /><span class="text">Порядок</span></DropdownMenuTrigger>
+      <DropdownMenuTrigger class="btn" aria-label="Порядок"><ArrowDownUp class="icon" /><span class="text">Порядок</span></DropdownMenuTrigger>
       <DropdownMenuPortal>
         <DropdownMenuContent class="popup" align="end" :side-offset="4" :collision-padding="8">
           <DropdownMenuLabel class="popup-label">Группы</DropdownMenuLabel>

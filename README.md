@@ -1,42 +1,62 @@
-# todo
+# Jarom
 
-This template should help get you started developing with Vue 3 in Vite.
+Личное рабочее пространство программиста: задачи, заметки, доступы и проекты в одном месте. Это статический сайт, он живёт на GitHub Pages: [erzhan1337.github.io/jarom](https://erzhan1337.github.io/jarom/).
 
-## Recommended IDE Setup
+## Что умеет
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- **Задачи:** список и доска, статусы, приоритеты, сроки, подзадачи, чек-листы, архив.
+- **Заметки:** Markdown с подсветкой кода, автосохранение, категории, теги, связь с задачами.
+- **Доступы:** логины, пароли и ключи под отдельным мастер-паролем, генератор паролей, автоблокировка.
+- **Проекты:** репозиторий и адреса окружений, отбор записей по проекту во всех разделах.
+- **Поиск и команды** по `Ctrl+K`, быстрое добавление по `Ctrl+Shift+Пробел`. Все клавиши открываются по `?`.
+- **Без интернета** сайт работает, изменения отправятся, когда связь появится.
+- **Резервные копии** в файл, по желанию с паролем.
 
-## Recommended Browser Setup
+## Где лежат данные
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+Записи хранятся в браузере и на своём сервере синхронизации ([описание и запуск](server/README.md)). В репозитории и на GitHub Pages их нет.
 
-## Type Support for `.vue` Imports in TS
+| Что | В браузере | На сервере |
+|-----|------------|------------|
+| Задачи, заметки, проекты | Открыто, пока вы не вышли | Зашифровано паролем для входа |
+| Доступы | Зашифровано мастер-паролем | Зашифровано дважды |
+| Пароль для входа и мастер-пароль | Не хранятся | Не передаются |
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+- Оба пароля восстановить нельзя. Запишите их.
+- На чужом компьютере после работы нажимайте «Выйти» в настройках: записи исчезнут из браузера.
+- Все сайты на адресе `erzhan1337.github.io` браузер считает одним сайтом, и они видят данные друг друга. Не публикуйте рядом чужой код.
+- Шифрование: Argon2id (hash-wasm) и AES-256-GCM (Web Crypto).
 
-## Customize configuration
+## Запуск на своём компьютере
 
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+Нужен [Bun](https://bun.sh).
 
 ```sh
 bun install
+bun run dev
 ```
 
-### Compile and Hot-Reload for Development
+Сайт откроется на `http://localhost:5173` и попросит войти. Для этого рядом нужен локальный сервер, он описан в [server/README.md](server/README.md#запуск-на-своём-компьютере).
 
-```sh
-bun dev
-```
+| Команда | Что делает |
+|---------|------------|
+| `bun run dev` | Режим разработки |
+| `bun run build` | Проверка типов и сборка в `dist` |
+| `bun run preview` | Просмотр готовой сборки |
+| `bun run test` | Автотесты |
 
-### Type-Check, Compile and Minify for Production
+## Публикация
 
-```sh
-bun run build
-```
+Каждая отправка в `main` собирает и публикует сайт через [GitHub Actions](.github/workflows/pages.yml). В настройках репозитория, раздел **Pages**, источником должен быть выбран **GitHub Actions**.
+
+Адрес сервера синхронизации задаётся в `.env.production`. Он виден всем в коде сайта, это нормально: записи защищает пароль.
+
+Если сайт переедет на другой адрес, допишите его в `ALLOWED_ORIGINS` в [server/wrangler.jsonc](server/wrangler.jsonc) и заново опубликуйте сервер.
+
+## Устройство
+
+- `src/db`: таблицы IndexedDB (Dexie) и операции с ними.
+- `src/lib`: логика без интерфейса: синхронизация, шифрование, поиск, клавиши.
+- `src/components`, `src/views`: интерфейс на Vue 3.
+- `server`: сервер на Cloudflare Workers и схема базы Neon.
+- [PLAN.md](PLAN.md): этапы, решения и список непроверенного.

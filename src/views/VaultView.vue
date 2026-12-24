@@ -91,7 +91,7 @@ async function join() {
         <button class="icon-btn" type="button" aria-label="Настройки хранилища" @click="settingsOpen = true"><SlidersHorizontal class="icon" /></button>
       </Tip>
       <Tip text="Новый доступ" combo="Alt+KeyL">
-        <button class="btn" type="button" @click="editSecret(null)"><Plus class="icon" />Новый доступ</button>
+        <button class="btn" type="button" aria-label="Новый доступ" @click="editSecret(null)"><Plus class="icon" /><span class="new">Новый доступ</span></button>
       </Tip>
     </template>
   </PageHeader>
@@ -338,6 +338,10 @@ li.production::before {
 }
 
 @media (max-width: 760px) {
+  .new {
+    display: none;
+  }
+
   .bar,
   .group {
     padding-inline: var(--s4);
