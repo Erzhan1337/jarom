@@ -10,6 +10,8 @@ export interface ProjectDraft {
 /** Какие окна открыты. Открывать их можно из любого места, рисует их App.vue. */
 export const ui = reactive({
   projectEditor: null as null | { id: string | null; draft?: ProjectDraft },
+  /** Доступ, который правят. id: null значит новый. Пока хранилище закрыто, окно ждёт мастер-пароль. */
+  secretEditor: null as null | { id: string | null },
   hotkeysOpen: false,
   paletteOpen: false,
   captureOpen: false,

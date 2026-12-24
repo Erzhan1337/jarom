@@ -38,28 +38,32 @@ export interface DeletedProject {
   project: Project
   tasks: Pick<Task, 'id' | 'number'>[]
   noteIds: string[]
+  secretIds: string[]
 }
 
-/** Удаляет проект, а его задачи и заметки оставляет без проекта. Возвращает всё нужное для отмены. */
+/** Удаляет проект, а его задачи, заметки и доступы оставляет без проекта. Возвращает всё нужное для отмены. */
 export function deleteProject(project: Project): Promise<DeletedProject> {
-  return db.transaction('rw', db.projects, db.tasks, db.notes, db.counters, async () => {
+  return db.transaction('rw', db.projects, db.tasks, db.notes, db.counters, db.secrets, async () => {
     const tasks = await db.tasks.where('projectId').equals(project.id).toArray()
     for (const task of tasks) {
       await db.tasks.update(task.id, { projectId: null, number: await nextNumber(null) })
     }
     const noteIds = await db.notes.where('projectId').equals(project.id).primaryKeys()
     for (const id of noteIds) await db.notes.update(id, { projectId: null })
+    const secretIds = await db.secrets.where('projectId').equals(project.id).primaryKeys()
+    for (const id of secretIds) await db.secrets.update(id, { projectId: null })
     await db.projects.delete(project.id)
-    return { project, tasks: tasks.map(({ id, number }) => ({ id, number })), noteIds }
+    return { project, tasks: tasks.map(({ id, number }) => ({ id, number })), noteIds, secretIds }
   })
 }
 
 /** Возвращает проект вместе с записями. Если префикс успели занять, подбирает свободный. */
-export async function restoreProject({ project, tasks, noteIds }: DeletedProject) {
-  await db.transaction('rw', db.projects, db.tasks, db.notes, async () => {
+export async function restoreProject({ project, tasks, noteIds, secretIds }: DeletedProject) {
+  await db.transaction('rw', db.projects, db.tasks, db.notes, db.secrets, async () => {
     const taken = (await db.projects.toArray()).map((p) => p.key)
     await db.projects.put({ ...project, key: uniqueKey(project.key, taken) })
     for (const { id, number } of tasks) await db.tasks.update(id, { projectId: project.id, number })
     for (const id of noteIds) await db.notes.update(id, { projectId: project.id })
+    for (const id of secretIds) await db.secrets.update(id, { projectId: project.id })
   })
 }

@@ -18,6 +18,9 @@ interface Prefs {
     collapsed: string[]
   }
   notes: { view: NoteView; preview: boolean }
+  vault: { grouping: 'project' | 'env' }
+  /** Через сколько минут бездействия закрывать хранилище доступов. */
+  vaultMinutes: number
   /** Что создавали в быстром добавлении в прошлый раз. */
   capture: CaptureKind
   /** Недавно открытое, только идентификаторы. */
@@ -43,6 +46,8 @@ function load(): Prefs {
       collapsed: ['status:done'],
     },
     notes: { view: 'all', preview: false },
+    vault: { grouping: 'project' },
+    vaultMinutes: 5,
     capture: 'task',
     recent: [],
     backupAt: null,
@@ -66,8 +71,8 @@ export const prefs = reactive(load())
 
 /** После выхода не должно остаться следов чужих записей: ни недавних, ни текста в фильтрах. */
 export function forgetPrefs() {
-  const { theme, sidebarCollapsed } = prefs
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, sidebarCollapsed }))
+  const { theme, sidebarCollapsed, vaultMinutes } = prefs
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, sidebarCollapsed, vaultMinutes }))
 }
 
 function applyTheme() {

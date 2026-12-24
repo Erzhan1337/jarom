@@ -25,6 +25,7 @@ export const router = createRouter({
       props: (to) => ({ view: to.params.view }),
       meta: { title: 'Заметки' },
     },
+    { path: '/vault', component: () => import('./views/VaultView.vue'), meta: { title: 'Доступы' } },
     { path: '/projects', component: ProjectsView, meta: { title: 'Проекты' } },
     { path: '/projects/:id', component: () => import('./views/ProjectView.vue'), props: true },
     { path: '/settings', component: () => import('./views/SettingsView.vue'), meta: { title: 'Настройки' } },

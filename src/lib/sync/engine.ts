@@ -5,12 +5,14 @@ import { notes } from '@/db/notes'
 import { projects } from '@/db/projects'
 import { tasks } from '@/db/tasks'
 import { applyChanges, findChanges, markAccepted, markSent, resetSync, saveLink, wipe } from '@/db/sync'
+import { secrets, vaults } from '@/db/vault'
 import { toBase64 } from '@/lib/base64'
 import { confirmAction } from '@/lib/confirm'
 import { openNote } from '@/lib/note-actions'
 import { noteTitle } from '@/lib/note-text'
 import { forgetPrefs } from '@/lib/prefs'
 import { forgetUnsaved } from '@/lib/rescue'
+import { importKey } from '@/lib/seal'
 import { toast } from '@/lib/toast'
 import { router } from '@/router'
 import { SyncError, checkToken, claim, pull, push, type Access, type Change, type Problem } from './api'
@@ -51,7 +53,9 @@ async function fetchChanges(access: Access & { cursor: number; space?: string })
     await resetSync(pulled.space)
     pulled = await pull(access, 0)
   }
-  for (const copy of await applyChanges(pulled)) {
+  const { copies, secrets: doubled } = await applyChanges(pulled)
+  if (doubled) toast('Доступ изменили в двух местах, сохранены обе версии', { kind: 'info', action: { label: 'Открыть', run: () => void router.push('/vault') } })
+  for (const copy of copies) {
     toast(`Текст изменили в двух местах. Вторая версия: «${noteTitle(copy)}»`, { kind: 'info', action: { label: 'Открыть', run: () => openNote(copy.id) } })
   }
 }
@@ -123,7 +127,7 @@ function sendPending() {
 }
 
 export function startSync() {
-  watch([projects, tasks, notes], sendSoon)
+  watch([projects, tasks, notes, vaults, secrets], sendSoon)
   // Вход читается из базы не сразу.
   watch(() => link.value?.token, (token, before) => {
     if (token) void syncNow()
@@ -148,8 +152,7 @@ export function startSync() {
 async function accessFor(password: string, salt: string): Promise<Access> {
   const { KDF, deriveBytes } = await import('@/lib/argon2')
   const bytes = await deriveBytes(password, salt, KDF, 64)
-  const key = await crypto.subtle.importKey('raw', bytes.subarray(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt'])
-  return { url: SERVER, key, token: toBase64(bytes.slice(32)) }
+  return { url: SERVER, key: await importKey(bytes.slice(0, 32)), token: toBase64(bytes.slice(32)) }
 }
 
 /** Первый вход задаёт пароль. false: его успели задать раньше. */

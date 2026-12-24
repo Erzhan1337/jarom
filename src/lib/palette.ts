@@ -1,6 +1,6 @@
 import { computed, type Component } from 'vue'
-import { Archive, CalendarClock, CircleAlert, DatabaseBackup, FileText, FolderOpen, Keyboard, Layers, Moon, PanelLeft, Plus, Search, SquarePen, Star, Sun, Sunrise, Trash2, Zap } from '@lucide/vue'
-import { STATUSES, type Note, type Project, type Task } from '@/db/types'
+import { Archive, CalendarClock, CircleAlert, DatabaseBackup, FileText, FolderOpen, Keyboard, KeyRound, Layers, LockKeyhole, Moon, PanelLeft, Plus, Search, SquarePen, Star, Sun, Sunrise, Trash2, Zap } from '@lucide/vue'
+import { ENVIRONMENTS, STATUSES, type Note, type Project, type Task } from '@/db/types'
 import { noteById, notes } from '@/db/notes'
 import { projectById, projects } from '@/db/projects'
 import { taskById, taskKey, tasks } from '@/db/tasks'
@@ -19,8 +19,11 @@ import { indexItem, type Indexed } from './search'
 import { changeTask, openTask, taskMenu } from './task-actions'
 import { statusNames } from './task-query'
 import { toast } from './toast'
+import { shortUrl } from './url'
+import { secretMenu } from './vault/actions'
+import { cards, type SecretCard } from './vault/vault'
 
-export const ENTRY_KINDS = { task: 'Задачи', note: 'Заметки', project: 'Проекты', command: 'Команды' } as const
+export const ENTRY_KINDS = { task: 'Задачи', note: 'Заметки', secret: 'Доступы', project: 'Проекты', command: 'Команды' } as const
 export type EntryKind = keyof typeof ENTRY_KINDS
 
 export interface Entry {
@@ -105,6 +108,22 @@ export function projectEntry(project: Project): Entry {
   }
 }
 
+/** Сам секрет сюда не попадает: Ctrl+C копирует логин, а пароль копируется отдельным действием. */
+export function secretEntry(card: SecretCard): Entry {
+  const project = projectOf(card.projectId)
+  return {
+    id: `secret:${card.id}`,
+    kind: 'secret',
+    title: card.title,
+    note: join(project?.name, card.env ? ENVIRONMENTS[card.env] : ''),
+    icon: KeyRound,
+    color: project?.color,
+    run: () => void router.push({ path: '/vault', query: { item: card.id } }),
+    copy: card.login || card.email || card.url,
+    actions: () => secretMenu(card),
+  }
+}
+
 const go = (path: string) => () => void router.push(path)
 
 const extraCommands: { title: string; keywords?: string; icon: Component; run: () => void }[] = [
@@ -126,6 +145,8 @@ const comboIcons: Record<string, Component> = {
   'Alt+KeyT': Plus,
   'Alt+KeyN': Plus,
   'Alt+KeyP': Plus,
+  'Alt+KeyL': Plus,
+  'Alt+Shift+KeyL': LockKeyhole,
   'Ctrl+KeyB': PanelLeft,
   'Alt+Digit0': Layers,
   Slash: Search,
@@ -170,6 +191,14 @@ export function buildIndex(): Indexed<string>[] {
           bonus(n) + (n.pinned || n.favorite ? 3 : 0),
         ),
       ),
+    // Пока хранилище закрыто, доступов в поиске нет. Паролей, полей и комментариев нет никогда.
+    ...(cards.value ?? []).map((c) =>
+      indexItem(
+        `secret:${c.id}`,
+        { title: c.title, extra: `${shortUrl(c.url)} ${c.login} ${projectOf(c.projectId)?.name ?? ''}`, body: '' },
+        prefs.scope && c.projectId === prefs.scope ? 10 : 4,
+      ),
+    ),
     ...(projects.value ?? []).map((p) => indexItem(`project:${p.id}`, { title: p.name, extra: p.key, body: `${p.description}\n${p.repoUrl}` }, 4)),
     ...commands.value.map((c) => indexItem(c.id, { title: c.title, extra: extraCommands.find((e) => e.title === c.title)?.keywords ?? '', body: '' })),
   ]
@@ -189,6 +218,10 @@ export function entryById(id: string, query = ''): Entry | undefined {
   if (kind === 'project') {
     const project = projectById.value.get(key)
     return project && projectEntry(project)
+  }
+  if (kind === 'secret') {
+    const card = cards.value?.find((c) => c.id === key)
+    return card && secretEntry(card)
   }
   return commands.value.find((c) => c.id === id)
 }

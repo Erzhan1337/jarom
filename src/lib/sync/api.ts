@@ -1,4 +1,4 @@
-import { fromBase64, toBase64 } from '@/lib/base64'
+import { seal, unseal } from '@/lib/seal'
 
 export type Problem = 'offline' | 'auth' | 'busy' | 'server' | 'key'
 
@@ -74,26 +74,12 @@ export async function claim(url: string, salt: string, token: string): Promise<b
 export const checkToken = (access: Pick<Access, 'url' | 'token'>) => authorized(access, `/changes?since=${Number.MAX_SAFE_INTEGER}`)
 
 // Имя записи входит в подпись AES-GCM: сервер не может подставить вместо одной записи другую.
-const signed = (key: string) => new TextEncoder().encode(`jarom-sync:1:${key}`)
+const context = (key: string) => `jarom-sync:1:${key}`
 
-async function seal(key: CryptoKey, name: string, text: string): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: signed(name) }, key, new TextEncoder().encode(text)))
-  const bytes = new Uint8Array(12 + sealed.length)
-  bytes.set(iv)
-  bytes.set(sealed, 12)
-  return toBase64(bytes)
-}
-
-async function unseal(key: CryptoKey, name: string, data: string): Promise<string> {
-  try {
-    const bytes = fromBase64(data)
-    const opened = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: signed(name) }, key, bytes.subarray(12))
-    return new TextDecoder().decode(opened)
-  } catch {
+const decrypt = (access: Access, key: string, data: string) =>
+  unseal(access.key, context(key), data).catch(() => {
     throw new SyncError('key')
-  }
-}
+  })
 
 export interface Pulled {
   space: string
@@ -110,7 +96,7 @@ export async function pull(access: Access, since: number): Promise<Pulled> {
       ...(await Promise.all(
         page.items.map(async ({ kind, id, rev, data }) => {
           const key = `${kind}:${id}`
-          return { key, rev, data: data === null ? null : await unseal(access.key, key, data) }
+          return { key, rev, data: data === null ? null : await decrypt(access, key, data) }
         }),
       )),
     )
@@ -124,7 +110,7 @@ export async function push(access: Access, changes: Change[]): Promise<{ prev: n
   const items = await Promise.all(
     changes.map(async ({ key, rev, data }) => {
       const at = key.indexOf(':')
-      return { kind: key.slice(0, at), id: key.slice(at + 1), base: rev, data: data === null ? null : await seal(access.key, key, data) }
+      return { kind: key.slice(0, at), id: key.slice(at + 1), base: rev, data: data === null ? null : await seal(access.key, context(key), data) }
     }),
   )
   const result = await authorized<{ prev: number; rev: number; done: Omit<WireItem, 'data'>[] }>(access, '/push', JSON.stringify(items))

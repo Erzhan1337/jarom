@@ -12,6 +12,7 @@ import { startSync } from './lib/sync/engine'
 import { setupPwa } from './lib/pwa'
 import { trackRecent } from './lib/recent'
 import { restoreUnsaved } from './lib/rescue'
+import { watchIdle } from './lib/vault/vault'
 import { listenHotkeys } from './lib/hotkeys'
 
 connectDb()
@@ -19,6 +20,7 @@ void restoreUnsaved()
 trackRecent()
 setupPwa()
 startSync()
+watchIdle()
 listenHotkeys()
 
 // Просим браузер не удалять данные сайта при нехватке места.

@@ -4,6 +4,7 @@ import { Eye, EyeOff } from '@lucide/vue'
 import { notes } from '@/db/notes'
 import { projects } from '@/db/projects'
 import { tasks } from '@/db/tasks'
+import { secrets } from '@/db/vault'
 import { SyncError, readInfo, type Problem, type ServerInfo } from '@/lib/sync/api'
 import { SERVER, link, signIn, signUp } from '@/lib/sync/engine'
 
@@ -19,7 +20,7 @@ const input = ref<HTMLInputElement>()
 
 /** Пароля ещё нет: первый вход его задаёт. */
 const isNew = computed(() => server.value?.salt === null)
-const hasRecords = computed(() => !!(projects.value?.length || tasks.value?.length || notes.value?.length))
+const hasRecords = computed(() => !!(projects.value?.length || tasks.value?.length || notes.value?.length || secrets.value?.length))
 
 const messages: Record<Problem, string> = {
   offline: 'Сервер не отвечает. Проверьте интернет и повторите.',

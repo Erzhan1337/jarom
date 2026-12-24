@@ -5,6 +5,7 @@ import { readAll, restoreAll, undoRestore, type RestoreMode } from '@/db/backup'
 import { notes } from '@/db/notes'
 import { projects } from '@/db/projects'
 import { tasks } from '@/db/tasks'
+import { secrets } from '@/db/vault'
 import { BackupError, type BackupData } from '@/lib/backup/data'
 import type { BackupFile } from '@/lib/backup/file'
 import { confirmAction } from '@/lib/confirm'
@@ -23,7 +24,7 @@ const visible = ref(false)
 const busy = ref(false)
 const saveError = ref('')
 
-const isEmpty = computed(() => !projects.value?.length && !tasks.value?.length && !notes.value?.length)
+const isEmpty = computed(() => !projects.value?.length && !tasks.value?.length && !notes.value?.length && !secrets.value?.length)
 
 async function save() {
   saveError.value = ''
@@ -122,7 +123,7 @@ async function restore(mode: RestoreMode) {
   <section>
     <h2>Резервная копия</h2>
     <p>
-      Файл со всеми задачами, заметками и проектами.
+      Файл со всеми задачами, заметками, проектами и доступами.
       {{ prefs.backupAt ? `Последняя копия: ${formatMoment(prefs.backupAt)}.` : 'Копий ещё не было.' }}
     </p>
     <form class="form" @submit.prevent="save">
@@ -135,7 +136,7 @@ async function restore(mode: RestoreMode) {
         <input v-if="!visible" v-model="repeat" class="input" type="password" placeholder="Ещё раз" aria-label="Повторите пароль" autocomplete="new-password">
         <p id="backup-hint" class="hint">Запишите пароль: без него копию не открыть, и восстановить его нельзя.</p>
       </template>
-      <p v-else class="hint">Файл сможет прочитать любой, у кого он окажется.</p>
+      <p v-else class="hint">Файл сможет прочитать любой, у кого он окажется. Доступы в нём останутся закрыты мастер-паролем.</p>
       <p v-if="saveError" class="error" role="alert">{{ saveError }}</p>
       <button class="btn btn-primary" type="submit" :disabled="busy || isEmpty"><Download class="icon" />Скачать копию</button>
       <p v-if="isEmpty" class="hint">Пока сохранять нечего: записей нет.</p>
@@ -155,7 +156,8 @@ async function restore(mode: RestoreMode) {
     <p v-if="openError" class="error" role="alert">{{ openError }}</p>
 
     <template v-if="opened">
-      <p>В копии задач: {{ opened.tasks.length }}, заметок: {{ opened.notes.length }}, проектов: {{ opened.projects.length }}.</p>
+      <p>В копии задач: {{ opened.tasks.length }}, заметок: {{ opened.notes.length }}, проектов: {{ opened.projects.length }}, доступов: {{ opened.secrets.length }}.</p>
+      <p v-if="opened.secrets.length" class="hint">Доступы из копии откроет мастер-пароль, который действовал, когда её делали.</p>
       <div v-if="isEmpty" class="actions">
         <button class="btn btn-primary" type="button" :disabled="busy" @click="restore('replace')">Восстановить</button>
         <button class="btn" type="button" @click="reset">Отмена</button>

@@ -7,10 +7,11 @@ import { newVersionNote } from './notes'
 import type { Change, Pulled } from '@/lib/sync/api'
 import { mergeRow, stable, type Row } from '@/lib/sync/merge'
 
-const KINDS = ['projects', 'tasks', 'notes', 'counters'] as const
+// Хранилище уходит на сервер раньше своих записей.
+const KINDS = ['projects', 'tasks', 'notes', 'counters', 'vaults', 'secrets'] as const
 type Kind = (typeof KINDS)[number]
 
-const records = [db.projects, db.tasks, db.notes, db.counters]
+const records = [db.projects, db.tasks, db.notes, db.counters, db.vaults, db.secrets]
 const tableOf = (kind: Kind) => db[kind] as unknown as Table<Row, string>
 const isKind = (kind: string): kind is Kind => (KINDS as readonly string[]).includes(kind)
 
@@ -81,19 +82,20 @@ export async function wipe() {
   })
 }
 
-/** Записывает чужие изменения и возвращает заметки, в которых сохранены проигравшие версии текста. */
-export function applyChanges({ changes, rev, space }: Pulled): Promise<Note[]> {
+/** Записывает чужие изменения. copies: заметки с проигравшими версиями текста, secrets: сколько доступов раздвоилось. */
+export function applyChanges({ changes, rev, space }: Pulled): Promise<{ copies: Note[]; secrets: number }> {
   return db.transaction('rw', [...records, db.synced, db.sync], async () => {
     // Пока ждали ответ, синхронизацию могли отключить.
-    if (!(await db.sync.get('main'))) return []
+    const copies: Note[] = []
+    let doubled = 0
+    if (!(await db.sync.get('main'))) return { copies, secrets: doubled }
     await db.sync.update('main', { cursor: rev, space })
-    if (!changes.length) return []
+    if (!changes.length) return { copies, secrets: doubled }
 
     const rows = await readRows()
     const before = new Map<string, string>(KINDS.flatMap((kind) => [...rows[kind]].map(([id, row]) => [`${kind}:${id}`, stable(row)] as const)))
     const known = new Map((await db.synced.toArray()).map((row) => [row.key, row]))
     const updated: SyncedRow[] = []
-    const copies: Note[] = []
 
     for (const { key, rev: theirRev, data } of changes) {
       const at = key.indexOf(':')
@@ -126,9 +128,17 @@ export function applyChanges({ changes, rev, space }: Pulled): Promise<Note[]> {
         rows.counters.set(id, { id, last: Math.max(Number(own.last), Number(theirs.last)) })
         continue
       }
-      const { row, lost } = mergeRow(base === null ? undefined : (JSON.parse(base) as Row), own, theirs)
+      const past = base === null ? undefined : (JSON.parse(base) as Row)
+      const { row, lost } = mergeRow(past, own, theirs)
       rows[kind].set(id, row)
-      if (lost !== undefined) copies.push(lostVersion(kind, row, lost))
+      // Внутрь зашифрованного не заглянуть, поэтому остаются обе версии: потерянный пароль не восстановить.
+      if (kind === 'secrets' && past && own.data !== theirs.data && own.data !== past.data && theirs.data !== past.data) {
+        const other = row.data === own.data ? theirs : own
+        const copy = { ...other, id: crypto.randomUUID(), conflict: true }
+        rows.secrets.set(copy.id, copy)
+        doubled++
+      }
+      if (kind !== 'vaults' && kind !== 'secrets' && lost !== undefined) copies.push(lostVersion(kind, row, lost))
     }
     for (const copy of copies) rows.notes.set(copy.id, copy as unknown as Row)
 
@@ -153,7 +163,7 @@ export function applyChanges({ changes, rev, space }: Pulled): Promise<Note[]> {
       await table.bulkPut(changed)
     }
     await db.synced.bulkPut(updated)
-    return copies
+    return { copies, secrets: doubled }
   })
 }
 

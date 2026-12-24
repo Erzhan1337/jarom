@@ -110,6 +110,35 @@ export interface Note {
   deletedAt: number | null
 }
 
+/** Чем закрыт ключ хранилища: параметры Argon2id и сам ключ, зашифрованный мастер-паролем. */
+export interface VaultLock {
+  salt: string
+  memory: number
+  iterations: number
+  parallelism: number
+  key: string
+}
+
+export interface Vault {
+  id: string
+  lock: VaultLock
+  createdAt: number
+  updatedAt: number
+}
+
+/** Доступ к сервису. Открыты только проект и окружение, остальное зашифровано в data. */
+export interface Secret {
+  id: string
+  vaultId: string
+  projectId: string | null
+  env: Environment | null
+  data: string
+  /** Вторая версия записи, которую изменили в двух местах. */
+  conflict: boolean
+  createdAt: number
+  updatedAt: number
+}
+
 /** Подключение к серверу синхронизации, одна строка на браузер. */
 export interface SyncLink {
   id: 'main'

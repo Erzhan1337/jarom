@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import {
-  DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
-  RadioGroupItem, RadioGroupRoot,
-} from 'reka-ui'
-import { X } from '@lucide/vue'
+import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import { ENVIRONMENTS, PROJECT_COLORS, type Environment, type ProjectColor, type ProjectInput } from '@/db/types'
 import { createProject, projectById, projects, updateProject } from '@/db/projects'
 import { PROJECT_ICONS } from '@/lib/project-icons'
@@ -14,7 +10,7 @@ import { editProject, ui } from '@/lib/ui'
 import { normalizeUrl } from '@/lib/url'
 import { router } from '@/router'
 import EnvTag from './EnvTag.vue'
-import KeyCombo from './KeyCombo.vue'
+import SheetDialog from './SheetDialog.vue'
 
 const envNames = Object.keys(ENVIRONMENTS) as Environment[]
 const colorNames = Object.keys(PROJECT_COLORS) as ProjectColor[]
@@ -119,186 +115,100 @@ function close() {
 </script>
 
 <template>
-  <DialogRoot :open="!!ui.projectEditor" @update:open="(open) => !open && close()">
-    <DialogPortal>
-      <DialogOverlay class="scrim" />
-      <DialogContent class="sheet" :aria-describedby="undefined" @open-auto-focus.prevent="nameInput?.focus()">
-        <form novalidate @submit.prevent="save" @keydown.ctrl.enter.prevent="save" @keydown.meta.enter.prevent="save">
-          <div class="head">
-            <DialogTitle class="title">{{ editingId ? 'Изменить проект' : 'Новый проект' }}</DialogTitle>
-            <DialogClose class="icon-btn" type="button" aria-label="Закрыть"><X class="icon" /></DialogClose>
-          </div>
+  <SheetDialog :open="!!ui.projectEditor" :title="editingId ? 'Изменить проект' : 'Новый проект'" :submit="editingId ? 'Сохранить' : 'Создать проект'" :busy="saving" @close="close" @submit="save" @focus="nameInput?.focus()">
+    <div class="pair">
+      <label class="field">
+        <span class="field-label">Название</span>
+        <input ref="nameInput" v-model="form.name" class="input" autocomplete="off" maxlength="80" :aria-invalid="!!errors.name">
+        <span v-if="errors.name" class="field-error" role="alert">{{ errors.name }}</span>
+      </label>
+      <label class="field">
+        <span class="field-label">Префикс задач</span>
+        <input
+          v-model="form.key"
+          class="input key"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="6"
+          :aria-invalid="!!errors.key"
+          @input="keyTouched = true"
+        >
+      </label>
+      <span v-if="errors.key" class="field-error wide" role="alert">{{ errors.key }}</span>
+    </div>
 
-          <div class="body">
-            <div class="pair">
-              <label class="field">
-                <span class="field-label">Название</span>
-                <input ref="nameInput" v-model="form.name" class="input" autocomplete="off" maxlength="80" :aria-invalid="!!errors.name">
-                <span v-if="errors.name" class="field-error" role="alert">{{ errors.name }}</span>
-              </label>
-              <label class="field">
-                <span class="field-label">Префикс задач</span>
-                <input
-                  v-model="form.key"
-                  class="input key"
-                  autocomplete="off"
-                  spellcheck="false"
-                  maxlength="6"
-                  :aria-invalid="!!errors.key"
-                  @input="keyTouched = true"
-                >
-              </label>
-              <span v-if="errors.key" class="field-error wide" role="alert">{{ errors.key }}</span>
-            </div>
+    <label class="field">
+      <span class="field-label">Описание</span>
+      <textarea v-model="form.description" class="input" rows="3" />
+    </label>
 
-            <label class="field">
-              <span class="field-label">Описание</span>
-              <textarea v-model="form.description" class="input" rows="3" />
-            </label>
+    <div class="field">
+      <span id="color-label" class="field-label">Цвет</span>
+      <RadioGroupRoot v-model="form.color" class="swatches" orientation="horizontal" aria-labelledby="color-label">
+        <RadioGroupItem
+          v-for="color in colorNames"
+          :key="color"
+          :value="color"
+          class="swatch"
+          :style="{ '--c': `var(--c-${color})` }"
+          :aria-label="PROJECT_COLORS[color]"
+          :title="PROJECT_COLORS[color]"
+        />
+      </RadioGroupRoot>
+    </div>
 
-            <div class="field">
-              <span id="color-label" class="field-label">Цвет</span>
-              <RadioGroupRoot v-model="form.color" class="swatches" orientation="horizontal" aria-labelledby="color-label">
-                <RadioGroupItem
-                  v-for="color in colorNames"
-                  :key="color"
-                  :value="color"
-                  class="swatch"
-                  :style="{ '--c': `var(--c-${color})` }"
-                  :aria-label="PROJECT_COLORS[color]"
-                  :title="PROJECT_COLORS[color]"
-                />
-              </RadioGroupRoot>
-            </div>
+    <div class="field">
+      <span id="icon-label" class="field-label">Иконка</span>
+      <RadioGroupRoot v-model="form.icon" class="icons" aria-labelledby="icon-label">
+        <RadioGroupItem
+          v-for="(icon, name) in PROJECT_ICONS"
+          :key="name"
+          :value="name"
+          class="icon-choice"
+          :style="{ '--c': `var(--c-${form.color})` }"
+          :aria-label="icon.label"
+          :title="icon.label"
+        >
+          <component :is="icon.component" class="icon" />
+        </RadioGroupItem>
+      </RadioGroupRoot>
+    </div>
 
-            <div class="field">
-              <span id="icon-label" class="field-label">Иконка</span>
-              <RadioGroupRoot v-model="form.icon" class="icons" aria-labelledby="icon-label">
-                <RadioGroupItem
-                  v-for="(icon, name) in PROJECT_ICONS"
-                  :key="name"
-                  :value="name"
-                  class="icon-choice"
-                  :style="{ '--c': `var(--c-${form.color})` }"
-                  :aria-label="icon.label"
-                  :title="icon.label"
-                >
-                  <component :is="icon.component" class="icon" />
-                </RadioGroupItem>
-              </RadioGroupRoot>
-            </div>
+    <label class="field">
+      <span class="field-label">Репозиторий</span>
+      <input
+        v-model="form.repoUrl"
+        class="input"
+        inputmode="url"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="github.com/user/repo"
+        :aria-invalid="!!errors.repoUrl"
+      >
+      <span v-if="errors.repoUrl" class="field-error" role="alert">{{ errors.repoUrl }}</span>
+    </label>
 
-            <label class="field">
-              <span class="field-label">Репозиторий</span>
-              <input
-                v-model="form.repoUrl"
-                class="input"
-                inputmode="url"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="github.com/user/repo"
-                :aria-invalid="!!errors.repoUrl"
-              >
-              <span v-if="errors.repoUrl" class="field-error" role="alert">{{ errors.repoUrl }}</span>
-            </label>
-
-            <fieldset>
-              <legend class="field-label">Окружения</legend>
-              <div v-for="env in envNames" :key="env" class="env-row">
-                <EnvTag :env="env" />
-                <input
-                  v-model="form.envs[env]"
-                  class="input"
-                  inputmode="url"
-                  autocomplete="off"
-                  spellcheck="false"
-                  :aria-label="`Адрес ${ENVIRONMENTS[env]}`"
-                  :placeholder="env === 'local' ? 'localhost:3000' : ''"
-                  :aria-invalid="!!errors[env]"
-                >
-                <span v-if="errors[env]" class="field-error env-error" role="alert">{{ errors[env] }}</span>
-              </div>
-            </fieldset>
-          </div>
-
-          <div class="foot">
-            <button class="btn btn-primary" type="submit" :disabled="saving">
-              {{ editingId ? 'Сохранить' : 'Создать проект' }}
-            </button>
-            <DialogClose class="btn" type="button">Отмена</DialogClose>
-            <KeyCombo class="hint" combo="Ctrl+Enter" />
-          </div>
-        </form>
-      </DialogContent>
-    </DialogPortal>
-  </DialogRoot>
+    <fieldset>
+      <legend class="field-label">Окружения</legend>
+      <div v-for="env in envNames" :key="env" class="env-row">
+        <EnvTag :env="env" />
+        <input
+          v-model="form.envs[env]"
+          class="input"
+          inputmode="url"
+          autocomplete="off"
+          spellcheck="false"
+          :aria-label="`Адрес ${ENVIRONMENTS[env]}`"
+          :placeholder="env === 'local' ? 'localhost:3000' : ''"
+          :aria-invalid="!!errors[env]"
+        >
+        <span v-if="errors[env]" class="field-error env-error" role="alert">{{ errors[env] }}</span>
+      </div>
+    </fieldset>
+  </SheetDialog>
 </template>
 
 <style scoped>
-.sheet {
-  position: fixed;
-  inset: 0 0 0 auto;
-  z-index: 50;
-  width: min(440px, 100vw);
-  border-left: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  animation: slide 0.18s var(--ease);
-}
-
-@keyframes slide {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.head,
-.foot {
-  display: flex;
-  align-items: center;
-  flex: none;
-  gap: var(--s2);
-  padding: 0 var(--s4);
-}
-
-.head {
-  justify-content: space-between;
-  height: var(--topbar);
-  border-bottom: 1px solid var(--line);
-}
-
-.title {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 600;
-}
-
-.body {
-  display: grid;
-  align-content: start;
-  flex: 1;
-  gap: var(--s4);
-  min-height: 0;
-  padding: var(--s4);
-  overflow-y: auto;
-}
-
-.foot {
-  height: 54px;
-  border-top: 1px solid var(--line);
-}
-
-.hint {
-  margin-left: auto;
-}
-
 .pair {
   display: grid;
   grid-template-columns: 1fr 112px;

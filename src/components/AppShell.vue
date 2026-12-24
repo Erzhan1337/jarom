@@ -6,6 +6,8 @@ import { useHotkeys } from '@/lib/hotkeys'
 import { newNote } from '@/lib/note-actions'
 import { prefs } from '@/lib/prefs'
 import { editProject, ui } from '@/lib/ui'
+import { editSecret } from '@/lib/vault/actions'
+import { lockEverywhere } from '@/lib/vault/vault'
 import { sections } from '@/sections'
 import AppSidebar from '@/components/AppSidebar.vue'
 import CaptureDialog from '@/components/CaptureDialog.vue'
@@ -31,6 +33,8 @@ useHotkeys([
   { combo: 'Alt+KeyT', label: 'Новая задача', group: 'Создать', run: () => void newTask() },
   { combo: 'Alt+KeyN', label: 'Новая заметка', group: 'Создать', run: () => void newNote() },
   { combo: 'Alt+KeyP', label: 'Новый проект', group: 'Создать', run: () => editProject(null) },
+  { combo: 'Alt+KeyL', label: 'Новый доступ', group: 'Создать', run: () => editSecret(null) },
+  { combo: 'Alt+Shift+KeyL', label: 'Закрыть хранилище доступов', group: 'Вид', run: lockEverywhere },
   {
     combo: 'Ctrl+KeyB',
     label: 'Свернуть или развернуть панель',

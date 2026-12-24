@@ -3,7 +3,7 @@ import type { Counter, Task } from './types'
 import { uniqueKey } from '@/lib/project-key'
 import type { BackupData } from '@/lib/backup/data'
 
-const tables = [db.projects, db.tasks, db.notes, db.counters]
+const tables = [db.projects, db.tasks, db.notes, db.counters, db.vaults, db.secrets]
 
 export function readAll(): Promise<BackupData> {
   return db.transaction('r', tables, async () => ({
@@ -11,11 +11,13 @@ export function readAll(): Promise<BackupData> {
     tasks: await db.tasks.toArray(),
     notes: await db.notes.toArray(),
     counters: await db.counters.toArray(),
+    vaults: await db.vaults.toArray(),
+    secrets: await db.secrets.toArray(),
   }))
 }
 
 /** Убирает ссылки в никуда, повторы префиксов и номеров. Из повторов первая запись остаётся как есть. */
-export function repair({ projects, tasks, notes, counters }: BackupData): BackupData {
+export function repair({ projects, tasks, notes, counters, vaults, secrets }: BackupData): BackupData {
   const keys = new Set<string>()
   for (const project of projects) {
     project.key = uniqueKey(project.key, keys)
@@ -29,8 +31,8 @@ export function repair({ projects, tasks, notes, counters }: BackupData): Backup
     if (!parent || parent === task || parent.parentId) task.parentId = null
     if (task.projectId && !projectIds.has(task.projectId)) task.projectId = null
   }
-  for (const note of notes) {
-    if (note.projectId && !projectIds.has(note.projectId)) note.projectId = null
+  for (const row of [...notes, ...secrets]) {
+    if (row.projectId && !projectIds.has(row.projectId)) row.projectId = null
   }
 
   const last = new Map(counters.map((c) => [c.id, c.last]))
@@ -49,7 +51,7 @@ export function repair({ projects, tasks, notes, counters }: BackupData): Backup
     task.number = last.get(group)! + 1
     last.set(group, task.number)
   }
-  return { projects, tasks, notes, counters: [...last].map(([id, value]): Counter => ({ id, last: value })) }
+  return { projects, tasks, notes, counters: [...last].map(([id, value]): Counter => ({ id, last: value })), vaults, secrets }
 }
 
 function writeAll(data: BackupData) {
@@ -59,6 +61,8 @@ function writeAll(data: BackupData) {
     await db.tasks.bulkAdd(data.tasks)
     await db.notes.bulkAdd(data.notes)
     await db.counters.bulkAdd(data.counters)
+    await db.vaults.bulkAdd(data.vaults)
+    await db.secrets.bulkAdd(data.secrets)
   })
 }
 
@@ -90,6 +94,8 @@ export async function restoreAll(data: BackupData, mode: RestoreMode): Promise<B
           tasks: mergeRows(mine.tasks, copy.tasks),
           notes: mergeRows(mine.notes, copy.notes),
           counters: [...last].map(([id, value]) => ({ id, last: value })),
+          vaults: mergeRows(mine.vaults, copy.vaults),
+          secrets: mergeRows(mine.secrets, copy.secrets),
         }),
       )
     }

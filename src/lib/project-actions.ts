@@ -14,7 +14,7 @@ export async function removeProject(project: Project) {
   const deleted = await attempt(() => deleteProject(project), 'Не удалось удалить проект')
   if (!deleted) return
   if (router.currentRoute.value.params.id === project.id) void router.push('/projects')
-  toast(`Проект «${project.name}» удалён${deleted.tasks.length || deleted.noteIds.length ? ', его записи остались без проекта' : ''}`, {
+  toast(`Проект «${project.name}» удалён${deleted.tasks.length || deleted.noteIds.length || deleted.secretIds.length ? ', его записи остались без проекта' : ''}`, {
     action: {
       label: 'Вернуть',
       run: () => void attempt(() => restoreProject(deleted), 'Не удалось вернуть проект'),

@@ -1,4 +1,4 @@
-import { ENVIRONMENTS, PRIORITIES, PROJECT_COLORS, STATUSES, type Counter, type Environment, type Note, type Project, type Task } from '@/db/types'
+import { ENVIRONMENTS, PRIORITIES, PROJECT_COLORS, STATUSES, type Counter, type Environment, type Note, type Project, type Secret, type Task, type Vault } from '@/db/types'
 import { KEY_PATTERN, suggestKey } from '@/lib/project-key'
 import { normalizeUrl } from '@/lib/url'
 
@@ -7,6 +7,9 @@ export interface BackupData {
   tasks: Task[]
   notes: Note[]
   counters: Counter[]
+  /** Остаются зашифрованными мастер-паролем, даже если сама копия без пароля. */
+  vaults: Vault[]
+  secrets: Secret[]
 }
 
 /** Текст ошибки показывается как есть, поэтому в нём сказано, что делать. */
@@ -108,6 +111,35 @@ function note(raw: Raw, now: number): Note {
   }
 }
 
+const base64 = (value: unknown) => (/^[A-Za-z0-9+/]+={0,2}$/.test(str(value)) ? str(value) : '')
+const within = (value: unknown, min: number, max: number) => (Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : 0)
+
+function vault(raw: Raw, now: number): Vault[] {
+  const lock = isObject(raw.lock) ? raw.lock : {}
+  // Пределы нужны, чтобы испорченный файл не занял всю память.
+  const params = { memory: within(lock.memory, 8, 262_144), iterations: within(lock.iterations, 1, 10), parallelism: within(lock.parallelism, 1, 4) }
+  const [salt, key] = [base64(lock.salt), base64(lock.key)]
+  if (!salt || !key || Object.values(params).includes(0)) throw new BackupError('Файл повреждён: раздел «Доступы» не читается.')
+  const createdAt = time(raw.createdAt, now)
+  return [{ id: str(raw.id), lock: { salt, ...params, key }, createdAt, updatedAt: time(raw.updatedAt, createdAt) }]
+}
+
+function secret(raw: Raw, now: number): Secret[] {
+  const data = base64(raw.data)
+  if (!data) return []
+  const createdAt = time(raw.createdAt, now)
+  return [{
+    id: str(raw.id),
+    vaultId: str(raw.vaultId),
+    projectId: str(raw.projectId) || null,
+    env: typeof raw.env === 'string' && Object.hasOwn(ENVIRONMENTS, raw.env) ? (raw.env as Environment) : null,
+    data,
+    conflict: raw.conflict === true,
+    createdAt,
+    updatedAt: time(raw.updatedAt, createdAt),
+  }]
+}
+
 /** Собирает записи заново по полям: в базу попадает только то, что сайт умеет показать. */
 export function cleanData(value: unknown): BackupData {
   if (!isObject(value)) throw new BackupError('Файл повреждён: в нём нет записей.')
@@ -117,5 +149,7 @@ export function cleanData(value: unknown): BackupData {
     tasks: rows(value.tasks, 'Задачи').map((raw) => task(raw, now)),
     notes: rows(value.notes, 'Заметки').map((raw) => note(raw, now)),
     counters: rows(value.counters, 'Счётчики').map((raw) => ({ id: str(raw.id), last: count(raw.last) })),
+    vaults: rows(value.vaults, 'Хранилища').flatMap((raw) => vault(raw, now)),
+    secrets: rows(value.secrets, 'Доступы').flatMap((raw) => secret(raw, now)),
   }
 }
