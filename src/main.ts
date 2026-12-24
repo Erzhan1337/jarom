@@ -8,11 +8,13 @@ import './lib/prefs'
 import App from './App.vue'
 import { router } from './router'
 import { connectDb } from './db/live'
+import { trackRecent } from './lib/recent'
 import { restoreUnsaved } from './lib/rescue'
 import { listenHotkeys } from './lib/hotkeys'
 
 connectDb()
 void restoreUnsaved()
+trackRecent()
 listenHotkeys()
 
 // Просим браузер не удалять данные сайта при нехватке места.

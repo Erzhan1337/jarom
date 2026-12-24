@@ -1,6 +1,6 @@
 import { Archive, ArchiveRestore, Copy, CopyPlus, Pin, PinOff, Star, StarOff, Trash2, Undo2 } from '@lucide/vue'
 import type { Note, NotePatch } from '@/db/types'
-import { removeForever, writeNote } from '@/db/notes'
+import { noteById, removeForever, writeNote } from '@/db/notes'
 import { router } from '@/router'
 import { confirmAction } from './confirm'
 import type { MenuEntry } from './menu'
@@ -17,7 +17,10 @@ export const changeNote = (id: string, patch: NotePatch) =>
 
 export function openNote(id: string, focus = false) {
   ui.focusEditor = focus
-  void router.push({ path: '/notes/all', query: { note: id } })
+  const note = noteById.value.get(id)
+  // Архив и корзина живут в своих представлениях, в общем списке такой заметки нет.
+  const view = note?.deletedAt ? 'trash' : note?.archivedAt ? 'archive' : 'all'
+  void router.push({ path: `/notes/${view}`, query: { note: id } })
 }
 
 export async function newNote(create: NotePatch = {}) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Keyboard, Layers, PanelLeft, Plus } from '@lucide/vue'
+import { Keyboard, Layers, PanelLeft, Plus, Search, SquarePen } from '@lucide/vue'
 import { sections } from '@/sections'
 import { projects } from '@/db/projects'
 import { prefs } from '@/lib/prefs'
@@ -22,6 +22,12 @@ function select(id: string | null) {
   if (/^\/(tasks|notes)\//.test(route.path)) return
   void router.push(id ? `/projects/${id}` : '/projects')
 }
+
+function openQuick(name: 'paletteOpen' | 'captureOpen') {
+  ui.mobileNavOpen = false
+  ui[name] = true
+}
+
 // На узком экране панель выезжает поверх и всегда показывает подписи.
 const collapsed = computed(() => prefs.sidebarCollapsed && !ui.mobileNavOpen)
 </script>
@@ -40,6 +46,19 @@ const collapsed = computed(() => prefs.sidebarCollapsed && !ui.mobileNavOpen)
           @click="prefs.sidebarCollapsed = !prefs.sidebarCollapsed"
         >
           <PanelLeft class="icon" />
+        </button>
+      </Tip>
+    </div>
+
+    <div class="quick">
+      <Tip text="Поиск и команды" combo="Ctrl+KeyK" side="right">
+        <button class="item" type="button" aria-label="Поиск" @click="openQuick('paletteOpen')">
+          <Search class="icon" /><span class="label">Поиск</span>
+        </button>
+      </Tip>
+      <Tip text="Быстрое добавление" combo="Ctrl+Shift+Space" side="right">
+        <button class="item" type="button" aria-label="Добавить" @click="openQuick('captureOpen')">
+          <SquarePen class="icon" /><span class="label">Добавить</span>
         </button>
       </Tip>
     </div>
@@ -132,7 +151,8 @@ const collapsed = computed(() => prefs.sidebarCollapsed && !ui.mobileNavOpen)
   letter-spacing: -0.01em;
 }
 
-nav {
+nav,
+.quick {
   display: grid;
   gap: 1px;
 }

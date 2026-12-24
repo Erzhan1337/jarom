@@ -114,19 +114,23 @@ export function pickProject(anchor: HTMLElement, task: Task) {
   openPicker<string | null>(anchor, options, task.projectId, (projectId) => void changeTask(task.id, { projectId }))
 }
 
-/** anchor нужен пунктам, которые открывают следующий выбор рядом с задачей. */
-export function taskMenu(task: Task, anchor: HTMLElement): MenuEntry[] {
+/** Пункты с выбором рядом с задачей появляются, только если есть anchor. */
+export function taskMenu(task: Task, anchor?: HTMLElement): MenuEntry[] {
   const key = taskKey(task)
   // Меню закрывается и возвращает фокус, только потом можно открыть следующее.
-  const later = (open: (anchor: HTMLElement, task: Task) => void) => () => void setTimeout(() => open(anchor, task), 60)
+  const later = (open: (anchor: HTMLElement, task: Task) => void) => () => void setTimeout(() => open(anchor!, task), 60)
   return [
     { label: 'Открыть', icon: SquareArrowOutUpRight, run: () => openTask(task.id) },
     { label: task.status === 'done' ? 'Вернуть в работу' : 'Завершить', icon: Check, run: () => void toggleDone(task) },
     'separator',
-    { label: 'Срок…', icon: CalendarDays, run: later(pickDue) },
-    // Подзадача всегда в проекте родителя.
-    ...(task.parentId ? [] : [{ label: 'Проект…', icon: FolderKanban, run: later(pickProject) }]),
-    'separator',
+    ...(anchor
+      ? [
+          { label: 'Срок…', icon: CalendarDays, run: later(pickDue) },
+          // Подзадача всегда в проекте родителя.
+          ...(task.parentId ? [] : [{ label: 'Проект…', icon: FolderKanban, run: later(pickProject) }]),
+          'separator' as const,
+        ]
+      : []),
     { label: `Скопировать ${key}`, icon: Copy, run: () => void copyText(key) },
     { label: 'Скопировать название', icon: Copy, run: () => void copyText(task.title) },
     { label: 'Создать копию', icon: CopyPlus, run: () => void duplicate(task) },

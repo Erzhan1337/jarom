@@ -10,8 +10,10 @@ import { prefs } from '@/lib/prefs'
 import { editProject, ui } from '@/lib/ui'
 import { sections } from '@/sections'
 import AppSidebar from '@/components/AppSidebar.vue'
+import CaptureDialog from '@/components/CaptureDialog.vue'
 import ConfirmHost from '@/components/ConfirmHost.vue'
 import HotkeysDialog from '@/components/HotkeysDialog.vue'
+import PaletteDialog from '@/components/PaletteDialog.vue'
 import ProjectEditor from '@/components/ProjectEditor.vue'
 import PickerHost from '@/components/PickerHost.vue'
 import ToastHost from '@/components/ToastHost.vue'
@@ -21,6 +23,8 @@ const router = useRouter()
 const main = ref<HTMLElement>()
 
 useHotkeys([
+  { combo: 'Ctrl+KeyK', label: 'Поиск и команды', group: 'Быстрый доступ', run: () => (ui.paletteOpen = true) },
+  { combo: 'Ctrl+Shift+Space', label: 'Быстрое добавление', group: 'Быстрый доступ', run: () => (ui.captureOpen = true) },
   ...sections.map((section) => ({
     combo: `Alt+Digit${section.digit}`,
     label: section.label,
@@ -82,6 +86,8 @@ function closeMobileNav() {
         <RouterView v-else />
       </main>
     </div>
+    <PaletteDialog />
+    <CaptureDialog />
     <PickerHost />
     <ProjectEditor />
     <ConfirmHost />

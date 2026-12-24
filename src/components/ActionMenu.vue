@@ -24,7 +24,7 @@ const placement = props.kind === 'dropdown' ? { align: 'end' as const, sideOffse
         <template v-for="(entry, i) in entries" :key="i">
           <component :is="parts.Separator" v-if="entry === 'separator'" class="popup-separator" />
           <component :is="parts.Item" v-else class="popup-item" :class="{ danger: entry.danger }" @select="entry.run()">
-            <component :is="entry.icon" class="icon" />{{ entry.label }}
+            <component :is="entry.icon" v-bind="entry.iconProps" class="icon" />{{ entry.label }}
           </component>
         </template>
       </component>

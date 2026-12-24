@@ -1,4 +1,5 @@
 import { reactive, watch } from 'vue'
+import type { CaptureKind } from './capture-parse'
 import type { NoteView } from './note-query'
 import type { Grouping, Sorting, TaskFilter, TaskView } from './task-query'
 
@@ -17,6 +18,10 @@ interface Prefs {
     collapsed: string[]
   }
   notes: { view: NoteView; preview: boolean }
+  /** Что создавали в быстром добавлении в прошлый раз. */
+  capture: CaptureKind
+  /** Недавно открытое, только идентификаторы. */
+  recent: string[]
 }
 
 const STORAGE_KEY = 'jarom:prefs'
@@ -35,6 +40,8 @@ function load(): Prefs {
       collapsed: ['status:done'],
     },
     notes: { view: 'all', preview: false },
+    capture: 'task',
+    recent: [],
   }
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
@@ -49,7 +56,7 @@ function load(): Prefs {
   }
 }
 
-// Здесь только настройки вида. Записи и тем более секреты в localStorage не хранятся.
+// Здесь только настройки вида и id недавних записей. Сами записи и тем более секреты в localStorage не хранятся.
 export const prefs = reactive(load())
 
 function applyTheme() {

@@ -11,6 +11,8 @@ export interface ProjectDraft {
 export const ui = reactive({
   projectEditor: null as null | { id: string | null; draft?: ProjectDraft },
   hotkeysOpen: false,
+  paletteOpen: false,
+  captureOpen: false,
   mobileNavOpen: false,
   /** Задачу открыли с клавиатуры: панель должна забрать фокус. */
   focusPanel: false,

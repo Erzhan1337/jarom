@@ -33,7 +33,7 @@ export function comboKeys(combo: string): string[] {
   const names: Record<string, string> = isMac
     ? { Ctrl: '⌘', Alt: '⌥', Shift: '⇧', Escape: 'Esc' }
     : { Escape: 'Esc' }
-  return combo.split('+').map((part) => names[part] ?? part.replace(/^(Key|Digit)/, '').replace('Slash', '/'))
+  return combo.split('+').map((part) => names[part] ?? part.replace(/^(Key|Digit)/, '').replace('Space', 'Пробел').replace('Slash', '/'))
 }
 
 export const hotkeys = shallowReactive<Hotkey[]>([])
