@@ -1,0 +1,88 @@
+:root {
+  --font-ui: 'Golos Text Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 17px;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* Мелкие элементы почти прямые, всплывающие поверхности мягче. */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 9px;
+
+  --row: 38px;
+  --topbar: 48px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #181b20;
+  --bg-side: #14171b;
+  --surface: #1f232a;
+  --raised: #262b33;
+  --hover: #242930;
+  --active: #2d343e;
+  --line: #2e343d;
+  --line-strong: #434b57;
+  --text: #e4e7eb;
+  --text-2: #98a2ae;
+  --accent: #6ba3d6;
+  --accent-solid: #6ba3d6;
+  --on-accent: #10161d;
+  --danger: #ec7f79;
+  --danger-bg: #40262a;
+  --warn: #d9ac5c;
+  --ok: #7fbd8b;
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --scrim: rgb(8 10 13 / 0.55);
+
+  --c-blue: #5f9ad6;
+  --c-teal: #43aaa0;
+  --c-green: #74ad61;
+  --c-yellow: #c7a742;
+  --c-orange: #d58a4e;
+  --c-pink: #cf6f87;
+  --c-purple: #a083d6;
+  --c-slate: #8a96a4;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fbfcfd;
+  --bg-side: #f0f2f5;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --hover: #eff2f5;
+  --active: #e1e6ec;
+  --line: #dde1e7;
+  --line-strong: #b4bdc8;
+  --text: #1c2128;
+  --text-2: #5a6571;
+  --accent: #23659f;
+  --accent-solid: #2b6ca8;
+  --on-accent: #ffffff;
+  --danger: #b6322d;
+  --danger-bg: #fbe9e8;
+  --warn: #8a5f0d;
+  --ok: #2f7a41;
+  --shadow: 0 12px 32px rgb(28 33 40 / 0.16);
+  --scrim: rgb(28 33 40 / 0.28);
+
+  --c-blue: #3f7fc0;
+  --c-teal: #23877e;
+  --c-green: #4f8b3c;
+  --c-yellow: #a08113;
+  --c-orange: #bb6a28;
+  --c-pink: #b84d69;
+  --c-purple: #7d5cbd;
+  --c-slate: #66727f;
+}
