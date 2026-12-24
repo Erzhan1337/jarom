@@ -1,6 +1,8 @@
 :root {
   --font-ui: 'Golos Text Variable', 'Segoe UI', system-ui, sans-serif;
 
+  --font-code: 'JetBrains Mono Variable', Consolas, monospace;
+
   --text-xs: 12px;
   --text-sm: 13px;
   --text-md: 14px;
@@ -45,6 +47,14 @@
   --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
   --scrim: rgb(8 10 13 / 0.55);
 
+  --code-bg: #14171b;
+  --code-keyword: #c49be0;
+  --code-string: #9cc58a;
+  --code-number: #dba673;
+  --code-name: #7fb4e2;
+  --code-type: #68bdb3;
+  --code-comment: #7f8a97;
+
   --c-blue: #5f9ad6;
   --c-teal: #43aaa0;
   --c-green: #74ad61;
@@ -76,6 +86,14 @@
   --ok: #2f7a41;
   --shadow: 0 12px 32px rgb(28 33 40 / 0.16);
   --scrim: rgb(28 33 40 / 0.28);
+
+  --code-bg: #f3f5f8;
+  --code-keyword: #7a3fa8;
+  --code-string: #3a7529;
+  --code-number: #99520f;
+  --code-name: #1f5f9c;
+  --code-type: #14756c;
+  --code-comment: #67727e;
 
   --c-blue: #3f7fc0;
   --c-teal: #23877e;

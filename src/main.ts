@@ -1,14 +1,18 @@
 import { createApp } from 'vue'
 import '@fontsource-variable/golos-text'
+import '@fontsource-variable/jetbrains-mono'
 import './styles/tokens.css'
 import './styles/base.css'
+import './styles/code.css'
 import './lib/prefs'
 import App from './App.vue'
 import { router } from './router'
 import { connectDb } from './db/live'
+import { restoreUnsaved } from './lib/rescue'
 import { listenHotkeys } from './lib/hotkeys'
 
 connectDb()
+void restoreUnsaved()
 listenHotkeys()
 
 // Просим браузер не удалять данные сайта при нехватке места.

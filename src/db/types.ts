@@ -91,3 +91,23 @@ export interface Counter {
   id: string
   last: number
 }
+
+export interface Note {
+  id: string
+  /** Необязателен: без него в списке показывается первая строка текста. */
+  title: string
+  body: string
+  projectId: string | null
+  category: string
+  tags: string[]
+  taskIds: string[]
+  pinned: boolean
+  favorite: boolean
+  createdAt: number
+  /** Меняется вместе с содержимым. Закрепление и избранное дату не трогают. */
+  updatedAt: number
+  archivedAt: number | null
+  deletedAt: number | null
+}
+
+export type NotePatch = Partial<Omit<Note, 'id' | 'createdAt' | 'updatedAt'>>

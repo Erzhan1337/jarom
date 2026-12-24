@@ -6,7 +6,7 @@ import {
 } from 'reka-ui'
 import { ArrowDownUp, Check, ListFilter, X } from '@lucide/vue'
 import { PRIORITIES, STATUSES } from '@/db/types'
-import { allTags } from '@/db/tasks'
+import { allTags } from '@/db/tags'
 import { prefs } from '@/lib/prefs'
 import { GROUPINGS, SORTINGS, priorityNames, statusNames, type TaskView } from '@/lib/task-query'
 import PriorityIcon from './PriorityIcon.vue'

@@ -13,13 +13,13 @@ import Tip from './Tip.vue'
 
 const route = useRoute()
 const router = useRouter()
-const isCurrent = (path: string) => route.path === path || (path === '/tasks' && route.path.startsWith('/tasks/'))
+const isCurrent = (path: string) => route.path === path || (path !== '/projects' && route.path.startsWith(`${path}/`))
 
 /** Переключает проект. В разделе с записями остаёмся в нём, иначе открываем страницу проекта. */
 function select(id: string | null) {
   prefs.scope = id
   ui.mobileNavOpen = false
-  if (route.path.startsWith('/tasks/')) return
+  if (/^\/(tasks|notes)\//.test(route.path)) return
   void router.push(id ? `/projects/${id}` : '/projects')
 }
 // На узком экране панель выезжает поверх и всегда показывает подписи.

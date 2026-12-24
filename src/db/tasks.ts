@@ -20,11 +20,6 @@ export const subtasksOf = computed(() => {
   return map
 })
 
-export const allTags = computed(() => {
-  const tags = new Set((tasks.value ?? []).flatMap((t) => t.tags))
-  return [...tags].sort((a, b) => a.localeCompare(b, 'ru'))
-})
-
 /** API-42, а для задач без проекта T-42: префиксы проектов не бывают короче двух букв. */
 export function taskKey(task: Pick<Task, 'projectId' | 'number'>): string {
   return `${(task.projectId && projectById.value.get(task.projectId)?.key) || 'T'}-${task.number}`

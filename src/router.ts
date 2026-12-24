@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { NOTE_VIEWS } from './lib/note-query'
 import { prefs } from './lib/prefs'
 import { TASK_VIEWS } from './lib/task-query'
 import TasksView from './views/TasksView.vue'
@@ -14,6 +15,13 @@ export const router = createRouter({
       component: TasksView,
       props: (to) => ({ view: to.params.view }),
       meta: { title: 'Задачи' },
+    },
+    { path: '/notes', redirect: () => `/notes/${prefs.notes.view}` },
+    {
+      path: `/notes/:view(${Object.keys(NOTE_VIEWS).join('|')})`,
+      component: () => import('./views/NotesView.vue'),
+      props: (to) => ({ view: to.params.view }),
+      meta: { title: 'Заметки' },
     },
     { path: '/projects', component: ProjectsView, meta: { title: 'Проекты' } },
     { path: '/projects/:id', component: () => import('./views/ProjectView.vue'), props: true },

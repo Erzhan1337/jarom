@@ -5,10 +5,12 @@ import { TooltipProvider } from 'reka-ui'
 import { connectDb, dbError } from '@/db/live'
 import { projects } from '@/db/projects'
 import { useHotkeys } from '@/lib/hotkeys'
+import { newNote } from '@/lib/note-actions'
 import { prefs } from '@/lib/prefs'
 import { editProject, ui } from '@/lib/ui'
 import { sections } from '@/sections'
 import AppSidebar from '@/components/AppSidebar.vue'
+import ConfirmHost from '@/components/ConfirmHost.vue'
 import HotkeysDialog from '@/components/HotkeysDialog.vue'
 import ProjectEditor from '@/components/ProjectEditor.vue'
 import PickerHost from '@/components/PickerHost.vue'
@@ -26,6 +28,7 @@ useHotkeys([
     run: () => void router.push(section.path),
   })),
   { combo: 'Alt+KeyT', label: 'Новая задача', group: 'Создать', run: () => void newTask() },
+  { combo: 'Alt+KeyN', label: 'Новая заметка', group: 'Создать', run: () => void newNote() },
   { combo: 'Alt+KeyP', label: 'Новый проект', group: 'Создать', run: () => editProject(null) },
   {
     combo: 'Ctrl+KeyB',
@@ -34,7 +37,7 @@ useHotkeys([
     run: () => (prefs.sidebarCollapsed = !prefs.sidebarCollapsed),
   },
   { combo: 'Alt+Digit0', label: 'Все проекты', group: 'Переходы', run: () => (prefs.scope = null) },
-  { combo: 'Slash', label: 'Найти в задачах', group: 'Задачи', run: () => void focusField('task-search') },
+  { combo: 'Slash', label: 'Найти в задачах или заметках', group: 'Переходы', run: () => void focusField(route.path.startsWith('/notes/') ? 'note-search' : 'task-search') },
   { combo: '?', label: 'Список клавиш', group: 'Вид', run: () => (ui.hotkeysOpen = true) },
 ])
 
@@ -81,6 +84,7 @@ function closeMobileNav() {
     </div>
     <PickerHost />
     <ProjectEditor />
+    <ConfirmHost />
     <HotkeysDialog />
     <ToastHost />
   </TooltipProvider>

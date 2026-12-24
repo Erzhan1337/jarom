@@ -1,24 +1,24 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Plus, X } from '@lucide/vue'
+import { Plus } from '@lucide/vue'
 import { db } from '@/db'
 import type { Status } from '@/db/types'
 import { projects } from '@/db/projects'
 import { createTask, taskById, taskKey, tasks } from '@/db/tasks'
 import { addDays, today } from '@/lib/dates'
 import { prefs } from '@/lib/prefs'
-import { scopeProject } from '@/lib/scope'
 import { openTask } from '@/lib/task-actions'
 import { TASK_VIEWS, groupTasks, inView, matchesFilter, sortTasks, type TaskView } from '@/lib/task-query'
 import { attempt, toast } from '@/lib/toast'
 import KeyCombo from '@/components/KeyCombo.vue'
 import PageHeader from '@/components/PageHeader.vue'
-import ProjectMark from '@/components/ProjectMark.vue'
+import ScopeChip from '@/components/ScopeChip.vue'
 import TaskBoard from '@/components/TaskBoard.vue'
 import TaskFilters from '@/components/TaskFilters.vue'
 import TaskList from '@/components/TaskList.vue'
 import TaskPanel from '@/components/TaskPanel.vue'
+import ViewTabs from '@/components/ViewTabs.vue'
 
 const props = defineProps<{ view: TaskView }>()
 const route = useRoute()
@@ -106,14 +106,8 @@ const emptyTexts: Record<TaskView, string> = {
     <div class="tasks">
       <PageHeader title="Задачи">
         <template #after>
-          <button v-if="scopeProject" class="scope" type="button" title="Показать задачи всех проектов" @click="prefs.scope = null">
-            <ProjectMark :project="scopeProject" /><span>{{ scopeProject.name }}</span><X class="icon" />
-          </button>
-          <nav class="views" aria-label="Представления">
-            <RouterLink v-for="(label, name) in TASK_VIEWS" :key="name" :to="`/tasks/${name}`" :aria-current="name === view ? 'page' : undefined">
-              {{ label }}<span v-if="counts[name]" class="count" :class="{ danger: name === 'overdue' }">{{ counts[name] }}</span>
-            </RouterLink>
-          </nav>
+          <ScopeChip />
+          <ViewTabs :views="TASK_VIEWS" base="/tasks" :current="view" :counts="counts" danger="overdue" />
         </template>
       </PageHeader>
 
@@ -157,87 +151,6 @@ const emptyTexts: Record<TaskView, string> = {
   flex-direction: column;
   min-width: 0;
   container: tasks / inline-size;
-}
-
-.scope {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: 6px;
-  max-width: 200px;
-  height: 26px;
-  padding: 0 6px 0 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  font-size: var(--text-sm);
-}
-
-.scope span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.scope > .icon:last-child {
-  width: 13px;
-  height: 13px;
-  color: var(--text-2);
-}
-
-.scope:hover {
-  background: var(--active);
-}
-
-.views {
-  display: flex;
-  align-self: stretch;
-  gap: 2px;
-  min-width: 0;
-  margin-left: var(--s2);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.views a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 9px;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.views a:hover {
-  color: var(--text);
-}
-
-.views a:focus-visible {
-  outline-offset: -3px;
-}
-
-.views a[aria-current] {
-  color: var(--text);
-}
-
-.views a[aria-current]::after {
-  content: '';
-  position: absolute;
-  inset: auto 9px 0;
-  height: 2px;
-  background: var(--accent);
-}
-
-.count {
-  font-weight: 400;
-}
-
-.count.danger {
-  color: var(--danger);
 }
 
 .toolbar {

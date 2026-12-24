@@ -58,7 +58,7 @@ export function listenHotkeys() {
     if (!hasModifier && isTyping(e.target)) return
     e.preventDefault()
     // Под открытым окном или меню действие было бы не видно.
-    if (document.querySelector('[role="dialog"], [role="menu"]')) return
+    if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return
     hit.run()
   })
 }

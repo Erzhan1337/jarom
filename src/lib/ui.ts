@@ -14,6 +14,8 @@ export const ui = reactive({
   mobileNavOpen: false,
   /** Задачу открыли с клавиатуры: панель должна забрать фокус. */
   focusPanel: false,
+  /** Заметку открыли, чтобы сразу писать. */
+  focusEditor: false,
 })
 
 export function editProject(id: string | null, draft?: ProjectDraft) {

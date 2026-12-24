@@ -1,21 +1,28 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ExternalLink, Ellipsis, Plus, X } from '@lucide/vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ExternalLink, Ellipsis, FileText, Plus, X } from '@lucide/vue'
 import { PRIORITIES, STATUSES, type ChecklistItem, type Task } from '@/db/types'
 import { projectById } from '@/db/projects'
 import { createTask, subtasksOf, taskById, taskKey, updateTask } from '@/db/tasks'
+import { allLinkable, notesOfTask } from '@/db/notes'
 import { formatMoment } from '@/lib/dates'
+import { changeNote, newNote, openNote } from '@/lib/note-actions'
+import { noteTitle } from '@/lib/note-text'
 import { changeTask, openTask, pickPriority, pickProject, pickStatus, taskMenu } from '@/lib/task-actions'
 import { attempt, copyText } from '@/lib/toast'
 import { ui } from '@/lib/ui'
 import { normalizeUrl, shortUrl } from '@/lib/url'
 import ActionMenu from './ActionMenu.vue'
+import EntityPicker from './EntityPicker.vue'
 import DueLabel from './DueLabel.vue'
 import PriorityIcon from './PriorityIcon.vue'
 import ProjectMark from './ProjectMark.vue'
 import StatusIcon from './StatusIcon.vue'
 import TagInput from './TagInput.vue'
 import Tip from './Tip.vue'
+
+// Разбор Markdown тяжёлый и нужен не каждой задаче, поэтому загружается отдельно.
+const MarkdownView = defineAsyncComponent(() => import('./MarkdownView.vue'))
 
 // Родитель пересоздаёт панель для каждой задачи, поэтому черновики не смешиваются.
 const props = defineProps<{ task: Task }>()
@@ -60,6 +67,35 @@ async function flush() {
 function finishTitle() {
   if (!title.value.trim()) title.value = props.task.title
   void flush()
+}
+
+const describing = ref(false)
+const descriptionInput = ref<HTMLTextAreaElement>()
+
+async function describe(event: MouseEvent) {
+  // Ссылки, галочки и выделение текста работают без перехода к правке.
+  if ((event.target as HTMLElement).closest('a, button, input') || getSelection()?.toString()) return
+  describing.value = true
+  await nextTick()
+  descriptionInput.value?.focus()
+}
+
+function finishDescription() {
+  describing.value = false
+  void flush()
+}
+
+function changeDescription(text: string) {
+  description.value = text
+  edited()
+}
+
+const linkedNotes = computed(() => notesOfTask.value.get(props.task.id) ?? [])
+const noteItems = computed(() => allLinkable.value.filter((n) => !n.taskIds.includes(props.task.id)).map((n) => ({ id: n.id, label: noteTitle(n) })))
+
+function linkNote(id: string) {
+  const note = allLinkable.value.find((n) => n.id === id)
+  if (note) void changeNote(id, { taskIds: [...note.taskIds, props.task.id] })
 }
 
 const onHide = () => void flush()
@@ -191,14 +227,20 @@ function setDue(event: Event) {
         <dd><TagInput :tags="task.tags" @change="(tags) => changeTask(task.id, { tags })" /></dd>
       </dl>
 
+      <div v-if="description.trim() && !describing" class="described" role="button" tabindex="0" aria-label="Описание. Нажмите, чтобы изменить" @click="describe" @keydown.enter.self="describe($event as unknown as MouseEvent)">
+        <MarkdownView :source="description" @change="changeDescription" />
+      </div>
       <textarea
+        v-else
+        ref="descriptionInput"
         v-model="description"
         class="input description"
         rows="4"
-        placeholder="Описание"
+        placeholder="Описание, можно в Markdown"
         aria-label="Описание"
+        @focus="describing = true"
         @input="edited"
-        @blur="flush"
+        @blur="finishDescription"
       />
 
       <section v-if="!task.parentId">
@@ -223,6 +265,18 @@ function setDue(event: Event) {
         <div class="line">
           <Plus class="icon plus" /><input v-model="newItem" class="inline" placeholder="Добавить пункт" aria-label="Добавить пункт" maxlength="300" @keydown.enter.prevent="addItem" @blur="addItem">
         </div>
+      </section>
+
+      <section>
+        <h3>Заметки</h3>
+        <div v-for="note in linkedNotes" :key="note.id" class="line">
+          <FileText class="icon plus" />
+          <button class="child" type="button" @click="openNote(note.id)">{{ noteTitle(note) }}</button>
+          <button class="icon-btn remove" type="button" :aria-label="`Отвязать заметку ${noteTitle(note)}`" @click="changeNote(note.id, { taskIds: note.taskIds.filter((t) => t !== task.id) })"><X class="icon" /></button>
+        </div>
+        <EntityPicker :items="noteItems" placeholder="Найти или создать заметку" create-label="Новая заметка" empty="Введите название, чтобы создать заметку" @pick="linkNote" @create="(title) => newNote({ title, taskIds: [task.id], projectId: task.projectId })">
+          <button class="line add-note" type="button"><Plus class="icon plus" /><span>Добавить заметку</span></button>
+        </EntityPicker>
       </section>
 
       <section>
@@ -464,6 +518,36 @@ h3 span {
 .line:hover .remove,
 .remove:focus-visible {
   opacity: 1;
+}
+
+.add-note {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.add-note span {
+  padding: 0 6px;
+}
+
+.add-note:hover {
+  background: var(--hover);
+}
+
+.described {
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: var(--r-md);
+  font-size: var(--text-sm);
+  cursor: text;
+}
+
+.described:hover {
+  background: var(--hover);
 }
 
 .dates {

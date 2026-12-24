@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, watch, watchEffect } from 'vue'
-import { CircleCheckBig, Copy, Ellipsis, GitBranch, Pencil } from '@lucide/vue'
+import { CircleCheckBig, Copy, Ellipsis, GitBranch, NotebookPen, Pencil } from '@lucide/vue'
 import { ENVIRONMENTS, type Environment } from '@/db/types'
 import { projectById, projects } from '@/db/projects'
+import { notes } from '@/db/notes'
 import { tasks } from '@/db/tasks'
 import { prefs } from '@/lib/prefs'
 import { projectMenu } from '@/lib/project-actions'
@@ -22,6 +23,8 @@ const project = computed(() => projectById.value.get(props.id))
 watch(() => project.value?.id, (id) => id && (prefs.scope = id), { immediate: true })
 
 const openTasks = computed(() => (tasks.value ?? []).filter((t) => t.projectId === props.id && !t.archivedAt && t.status !== 'done').length)
+
+const projectNotes = computed(() => (notes.value ?? []).filter((n) => n.projectId === props.id && !n.archivedAt && !n.deletedAt).length)
 
 const links = computed(() => {
   const p = project.value
@@ -48,7 +51,10 @@ watchEffect(() => {
     </PageHeader>
 
     <div class="content" :style="{ '--spine': `var(--c-${project.color})` }">
-      <RouterLink class="btn tasks-link" to="/tasks"><CircleCheckBig class="icon" />{{ openTasks ? `Открытые задачи: ${openTasks}` : 'Задачи проекта' }}</RouterLink>
+      <div class="records">
+        <RouterLink class="btn" to="/tasks"><CircleCheckBig class="icon" />{{ openTasks ? `Открытые задачи: ${openTasks}` : 'Задачи проекта' }}</RouterLink>
+        <RouterLink class="btn" to="/notes/all"><NotebookPen class="icon" />{{ projectNotes ? `Заметки: ${projectNotes}` : 'Заметки проекта' }}</RouterLink>
+      </div>
 
       <p v-if="project.description" class="description">{{ project.description }}</p>
 
@@ -94,8 +100,10 @@ watchEffect(() => {
   overflow-wrap: anywhere;
 }
 
-.tasks-link {
-  justify-self: start;
+.records {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
 }
 
 .hint {

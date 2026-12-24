@@ -1,4 +1,5 @@
 import { reactive, watch } from 'vue'
+import type { NoteView } from './note-query'
 import type { Grouping, Sorting, TaskFilter, TaskView } from './task-query'
 
 export type Theme = 'dark' | 'light' | 'system'
@@ -15,6 +16,7 @@ interface Prefs {
     filter: TaskFilter
     collapsed: string[]
   }
+  notes: { view: NoteView; preview: boolean }
 }
 
 const STORAGE_KEY = 'jarom:prefs'
@@ -32,6 +34,7 @@ function load(): Prefs {
       filter: { text: '', statuses: [], priorities: [], tags: [] },
       collapsed: ['status:done'],
     },
+    notes: { view: 'all', preview: false },
   }
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
@@ -39,6 +42,7 @@ function load(): Prefs {
       ...defaults,
       ...stored,
       tasks: { ...defaults.tasks, ...stored.tasks, filter: { ...defaults.tasks.filter, ...stored.tasks?.filter } },
+      notes: { ...defaults.notes, ...stored.notes },
     }
   } catch {
     return defaults

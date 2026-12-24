@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { X } from '@lucide/vue'
-import { allTags } from '@/db/tasks'
+import { allTags } from '@/db/tags'
 
-const props = defineProps<{ tags: string[] }>()
+const props = defineProps<{ tags: string[]; placeholder?: string }>()
 const emit = defineEmits<{ change: [tags: string[]] }>()
 const draft = ref('')
 
@@ -34,7 +34,7 @@ function onKeydown(event: KeyboardEvent) {
       #{{ tag }}
       <button type="button" :aria-label="`Убрать тег ${tag}`" @click="emit('change', tags.filter((t) => t !== tag))"><X /></button>
     </span>
-    <input v-model="draft" list="all-tags" placeholder="Добавить" aria-label="Добавить тег" maxlength="40" @keydown="onKeydown" @blur="commit">
+    <input v-model="draft" list="all-tags" :placeholder="placeholder ?? 'Добавить'" aria-label="Добавить тег" maxlength="40" @keydown="onKeydown" @blur="commit">
     <datalist id="all-tags"><option v-for="tag in allTags.filter((t) => !tags.includes(t))" :key="tag" :value="tag" /></datalist>
   </div>
 </template>
