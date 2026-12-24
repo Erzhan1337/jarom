@@ -8,6 +8,7 @@ import './lib/prefs'
 import App from './App.vue'
 import { router } from './router'
 import { connectDb } from './db/live'
+import { startSync } from './lib/sync/engine'
 import { setupPwa } from './lib/pwa'
 import { trackRecent } from './lib/recent'
 import { restoreUnsaved } from './lib/rescue'
@@ -17,6 +18,7 @@ connectDb()
 void restoreUnsaved()
 trackRecent()
 setupPwa()
+startSync()
 listenHotkeys()
 
 // Просим браузер не удалять данные сайта при нехватке места.

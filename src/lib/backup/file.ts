@@ -1,11 +1,9 @@
-import { argon2id } from 'hash-wasm'
+import { KDF, deriveBytes } from '@/lib/argon2'
+import { fromBase64, toBase64 } from '@/lib/base64'
 import { BackupError, cleanData, type BackupData } from './data'
 
 const APP = 'jarom'
 const FORMAT = 1
-
-/** Рекомендованные OWASP значения с запасом: на обычном компьютере это доли секунды. */
-const KDF = { memory: 65_536, iterations: 3, parallelism: 1 }
 
 interface Encryption {
   kdf: 'argon2id'
@@ -24,31 +22,8 @@ export interface BackupFile {
   data: unknown
 }
 
-type Bytes = Uint8Array<ArrayBuffer>
-
-function toBase64(bytes: Bytes): string {
-  let text = ''
-  // Частями: у вызова функции есть предел числа аргументов.
-  for (let i = 0; i < bytes.length; i += 32_768) text += String.fromCharCode(...bytes.subarray(i, i + 32_768))
-  return btoa(text)
-}
-
-function fromBase64(text: string): Bytes {
-  return Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0))
-}
-
-async function deriveKey(password: string, { salt, memory, iterations, parallelism }: Pick<Encryption, 'salt' | 'memory' | 'iterations' | 'parallelism'>) {
-  const raw = await argon2id({
-    // Один и тот же пароль с разных клавиатур может прийти разными символами Юникода.
-    password: password.normalize('NFC'),
-    salt: fromBase64(salt),
-    memorySize: memory,
-    iterations,
-    parallelism,
-    hashLength: 32,
-    outputType: 'binary',
-  })
-  return crypto.subtle.importKey('raw', raw as Bytes, 'AES-GCM', false, ['encrypt', 'decrypt'])
+async function deriveKey(password: string, { salt, ...params }: Pick<Encryption, 'salt' | 'memory' | 'iterations' | 'parallelism'>) {
+  return crypto.subtle.importKey('raw', await deriveBytes(password, salt, params, 32), 'AES-GCM', false, ['encrypt', 'decrypt'])
 }
 
 /** Открытая часть заголовка входит в подпись AES-GCM: подменить дату копии незаметно нельзя. */

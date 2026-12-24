@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Keyboard, Layers, PanelLeft, Plus, Search, SquarePen } from '@lucide/vue'
+import { Cloud, CloudOff, Keyboard, Layers, PanelLeft, Plus, Search, SquarePen } from '@lucide/vue'
 import { sections } from '@/sections'
 import { projects } from '@/db/projects'
 import { prefs } from '@/lib/prefs'
 import { projectMenu } from '@/lib/project-actions'
+import { link, problem } from '@/lib/sync/engine'
 import { editProject, ui } from '@/lib/ui'
 import ActionMenu from './ActionMenu.vue'
 import ProjectMark from './ProjectMark.vue'
@@ -27,6 +28,10 @@ function openQuick(name: 'paletteOpen' | 'captureOpen') {
   ui.mobileNavOpen = false
   ui[name] = true
 }
+
+// Без связи всё сохраняется и отправится само, а с этими ошибками нужно разбираться.
+const stopped = computed(() => problem.value === 'auth' || problem.value === 'key')
+const syncText = computed(() => (stopped.value ? 'Синхронизация стоит' : problem.value ? 'Нет связи с сервером' : 'Синхронизировано'))
 
 // На узком экране панель выезжает поверх и всегда показывает подписи.
 const collapsed = computed(() => prefs.sidebarCollapsed && !ui.mobileNavOpen)
@@ -114,6 +119,11 @@ const collapsed = computed(() => prefs.sidebarCollapsed && !ui.mobileNavOpen)
     </nav>
 
     <div class="bottom">
+      <Tip v-if="link" :text="syncText" side="right">
+        <RouterLink class="item" :class="{ problem: stopped }" to="/settings" :aria-label="syncText">
+          <component :is="problem ? CloudOff : Cloud" class="icon" /><span class="label">{{ syncText }}</span>
+        </RouterLink>
+      </Tip>
       <Tip text="Горячие клавиши" combo="?" side="right">
         <button class="item" type="button" aria-label="Горячие клавиши" @click="ui.hotkeysOpen = true">
           <Keyboard class="icon" /><span class="label">Горячие клавиши</span>
@@ -207,6 +217,10 @@ h2 {
 .item.current {
   background: var(--active);
   color: var(--text);
+}
+
+.item.problem {
+  color: var(--danger);
 }
 
 .project.current::before {

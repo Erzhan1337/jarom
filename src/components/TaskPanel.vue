@@ -38,12 +38,15 @@ const titleInput = ref<HTMLTextAreaElement>()
 const title = ref(props.task.title)
 const description = ref(props.task.description)
 let dirty = false
+// Отправляем в базу только то, что правили здесь: другое поле могло измениться на другом устройстве.
+let known = { title: props.task.title, description: props.task.description }
 let timer: ReturnType<typeof setTimeout> | undefined
 
 watch(() => props.task, (task) => {
   if (dirty) return
   title.value = task.title
   description.value = task.description
+  known = { title: task.title, description: task.description }
 })
 
 function edited() {
@@ -56,12 +59,18 @@ async function flush() {
   clearTimeout(timer)
   if (!dirty) return
   dirty = false
-  const patch = { title: title.value.replace(/\s*\n\s*/g, ' ').trim() || props.task.title, description: description.value }
+  const text = { title: title.value.replace(/\s*\n\s*/g, ' ').trim() || props.task.title, description: description.value }
+  const patch = {
+    ...(text.title !== known.title && { title: text.title }),
+    ...(text.description !== known.description && { description: text.description }),
+  }
+  if (!Object.keys(patch).length) return
   const saved = await attempt(async () => {
     await updateTask(props.task.id, patch)
     return true
   }, 'Не удалось сохранить задачу. Текст остался в полях')
-  if (!saved) dirty = true
+  if (saved) known = text
+  else dirty = true
 }
 
 function finishTitle() {

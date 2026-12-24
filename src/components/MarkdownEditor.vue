@@ -28,9 +28,15 @@ onBeforeUnmount(() => view?.destroy())
 
 // Текст поменяли снаружи, например в другой вкладке: обновляем, не теряя историю правок.
 watch(() => props.text, (text) => {
-  if (!view || view.state.doc.toString() === text) return
+  const old = view?.state.doc.toString()
+  if (!view || old === undefined || old === text) return
+  // Меняем только отличающуюся середину, чтобы курсор остался на месте.
+  let from = 0
+  while (from < old.length && old[from] === text[from]) from++
+  let tail = 0
+  while (tail < Math.min(old.length, text.length) - from && old.at(-1 - tail) === text.at(-1 - tail)) tail++
   applying = true
-  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+  view.dispatch({ changes: { from, to: old.length - tail, insert: text.slice(from, text.length - tail) } })
   applying = false
 })
 

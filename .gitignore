@@ -40,3 +40,7 @@ __screenshots__/
 
 # Личные файлы, не относящиеся к проекту
 Sulpak-*.html
+
+# Сервер: секреты и кэш wrangler
+.dev.vars
+.wrangler

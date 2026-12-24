@@ -14,8 +14,8 @@ export function readAll(): Promise<BackupData> {
   }))
 }
 
-/** Убирает ссылки в никуда, повторы префиксов и номеров. */
-function repair({ projects, tasks, notes, counters }: BackupData): BackupData {
+/** Убирает ссылки в никуда, повторы префиксов и номеров. Из повторов первая запись остаётся как есть. */
+export function repair({ projects, tasks, notes, counters }: BackupData): BackupData {
   const keys = new Set<string>()
   for (const project of projects) {
     project.key = uniqueKey(project.key, keys)
@@ -31,7 +31,6 @@ function repair({ projects, tasks, notes, counters }: BackupData): BackupData {
   }
   for (const note of notes) {
     if (note.projectId && !projectIds.has(note.projectId)) note.projectId = null
-    note.taskIds = note.taskIds.filter((id) => byId.has(id))
   }
 
   const last = new Map(counters.map((c) => [c.id, c.last]))

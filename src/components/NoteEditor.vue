@@ -42,13 +42,28 @@ const preview = ref(prefs.notes.preview && !!props.note)
 const state = ref<'saved' | 'dirty' | 'failed'>('saved')
 let timer: ReturnType<typeof setTimeout> | undefined
 let savedAt = 0
+/** Текст, который в последний раз был одинаков здесь и в базе. */
+let known = { title: title.value, body: body.value }
 
-watch(() => props.note, (note) => {
-  // Ответ базы на прошлую запись мог опоздать, новое он затирать не должен.
-  if (!note || state.value !== 'saved' || note.updatedAt < savedAt) return
-  title.value = note.title
-  body.value = note.body
-})
+/** Показывает правку из другой вкладки или с другого устройства. */
+function adopt() {
+  const note = props.note
+  clearTimeout(adoptTimer)
+  if (!note || state.value !== 'saved') return
+  if (note.title !== title.value || note.body !== body.value) {
+    // Ответ базы на прошлую запись мог опоздать, новое он затирать не должен.
+    const wait = savedAt + 1000 - Date.now()
+    if (wait > 0) {
+      adoptTimer = setTimeout(adopt, wait)
+      return
+    }
+    title.value = note.title
+    body.value = note.body
+  }
+  known = { title: note.title, body: note.body }
+}
+let adoptTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.note, adopt)
 
 function edited() {
   state.value = 'dirty'
@@ -66,11 +81,18 @@ async function flush() {
   if (state.value === 'saved') return
   const text = { title: title.value, body: body.value }
   if (!props.note && !text.title.trim() && !text.body.trim()) return
+  // Только изменённое: иначе вместе с текстом вернулся бы старый заголовок.
+  const changes: NotePatch = { ...(text.title !== known.title && { title: text.title }), ...(text.body !== known.body && { body: text.body }) }
+  const seen = known.body
   savedAt = Date.now()
-  const saved = await attempt(() => writeNote(props.id, text, draft), 'Не удалось сохранить заметку. Скопируйте текст, чтобы не потерять')
-  if (saved === undefined) state.value = 'failed'
+  const saved = await attempt(() => writeNote(props.id, changes, draft, seen), 'Не удалось сохранить заметку. Скопируйте текст, чтобы не потерять')
+  if (saved === undefined) {
+    state.value = 'failed'
+    return
+  }
+  known = text
   // Пока шла запись, могли напечатать ещё.
-  else if (text.title === title.value && text.body === body.value) state.value = 'saved'
+  if (text.title === title.value && text.body === body.value) state.value = 'saved'
 }
 
 const patch = (changes: NotePatch) => changeNote(props.id, changes)
@@ -92,6 +114,7 @@ onMounted(async () => {
   editor.value?.focus()
 })
 onBeforeUnmount(() => {
+  clearTimeout(adoptTimer)
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('pagehide', onHide)
   void flush()

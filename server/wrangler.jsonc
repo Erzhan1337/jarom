@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jarom-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    // Откуда сайту разрешено обращаться к серверу. Для своего домена допишите его через запятую.
+    "ALLOWED_ORIGINS": "https://erzhan1337.github.io"
+  }
+}

@@ -110,4 +110,25 @@ export interface Note {
   deletedAt: number | null
 }
 
+/** Подключение к серверу синхронизации, одна строка на браузер. */
+export interface SyncLink {
+  id: 'main'
+  url: string
+  token: string
+  key: CryptoKey
+  /** Номер последнего полученного изменения. */
+  cursor: number
+  space?: string
+  syncedAt?: number
+}
+
+/** Какой запись была при последнем обмене. data: null значит, что на сервере она удалена. */
+export interface SyncedRow {
+  key: string
+  rev: number
+  data: string | null
+  /** Отправлено, но ответа сервера ещё нет. */
+  sent?: string | null
+}
+
 export type NotePatch = Partial<Omit<Note, 'id' | 'createdAt' | 'updatedAt'>>

@@ -1,0 +1,4 @@
+# Скопируйте в .dev.vars, чтобы запустить сервер на своём компьютере вместе с dev-db.ts.
+DATABASE_URL=postgresql://dev:dev@localhost/dev
+DEV_DB_ENDPOINT=http://127.0.0.1:8788/sql
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
