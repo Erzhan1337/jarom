@@ -10,7 +10,6 @@ import type { BackupFile } from '@/lib/backup/file'
 import { confirmAction } from '@/lib/confirm'
 import { formatMoment, today } from '@/lib/dates'
 import { prefs } from '@/lib/prefs'
-import { link } from '@/lib/sync/engine'
 import { attempt, toast } from '@/lib/toast'
 
 const MIN_PASSWORD = 8
@@ -103,7 +102,7 @@ async function restore(mode: RestoreMode) {
   if (mode === 'replace' && !isEmpty.value) {
     const yes = await confirmAction({
       title: 'Заменить все записи?',
-      text: `Всё, что сейчас есть на сайте, удалится${link.value ? ', на других устройствах тоже' : ''}. Останется только содержимое копии.`,
+      text: 'Всё, что сейчас есть на сайте, удалится, на других устройствах тоже. Останется только содержимое копии.',
       action: 'Заменить',
     })
     if (!yes) return

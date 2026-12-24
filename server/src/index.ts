@@ -5,6 +5,8 @@ interface Env {
   DATABASE_URL: string
   /** Адреса сайта через запятую. */
   ALLOWED_ORIGINS: string
+  /** Считает запросы с одного адреса, чтобы пароль нельзя было быстро перебирать. */
+  LIMITER: RateLimit
   /** Только для запуска на своём компьютере, см. dev-db.ts. */
   DEV_DB_ENDPOINT?: string
 }
@@ -25,6 +27,8 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
 
     try {
+      const { success } = await env.LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') ?? '' })
+      if (!success) return new Response('{"error":"busy"}', { status: 429, headers })
       const { status, body } = await handle(request, env)
       return new Response(body, { status, headers })
     } catch (error) {

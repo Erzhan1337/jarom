@@ -1,6 +1,6 @@
 import { fromBase64, toBase64 } from '@/lib/base64'
 
-export type Problem = 'offline' | 'auth' | 'server' | 'key'
+export type Problem = 'offline' | 'auth' | 'busy' | 'server' | 'key'
 
 export class SyncError extends Error {
   constructor(readonly problem: Problem) {
@@ -33,11 +33,14 @@ interface WireItem {
 }
 
 async function call(url: string, path: string, init: RequestInit = {}): Promise<Response> {
+  let response: Response
   try {
-    return await fetch(url + path, { ...init, signal: AbortSignal.timeout(30_000), credentials: 'omit', cache: 'no-store' })
+    response = await fetch(url + path, { ...init, signal: AbortSignal.timeout(30_000), credentials: 'omit', cache: 'no-store' })
   } catch {
     throw new SyncError('offline')
   }
+  if (response.status === 429) throw new SyncError('busy')
+  return response
 }
 
 async function authorized<T>(access: Pick<Access, 'url' | 'token'>, path: string, body?: string): Promise<T> {

@@ -7,7 +7,6 @@ import { toast } from '@/lib/toast'
 import { applyUpdate, install, installPrompt, installed, offlineReady, updateReady } from '@/lib/pwa'
 import BackupPanel from '@/components/BackupPanel.vue'
 import SyncPanel from '@/components/SyncPanel.vue'
-import { link } from '@/lib/sync/engine'
 import PageHeader from '@/components/PageHeader.vue'
 
 const themes: { value: Theme; label: string; icon: Component }[] = [
@@ -59,8 +58,10 @@ async function requestPersistence() {
 
     <section>
       <h2>Хранение</h2>
-      <p v-if="link">Записи лежат в этом браузере и на вашем сервере. После очистки данных сайта подключите синхронизацию снова, и они вернутся.</p>
-      <p v-else>Всё хранится только в этом браузере. На другом устройстве записей не будет, а очистка данных сайта их удалит.</p>
+      <p>
+        Записи лежат в этом браузере и на вашем сервере. В браузере они не зашифрованы, поэтому на чужом компьютере выходите после работы.
+        После очистки данных сайта войдите снова, и они вернутся.
+      </p>
       <p v-if="persisted">Браузер не удалит данные сам, даже если закончится место на диске.</p>
       <template v-else-if="persisted === false">
         <p>Сейчас браузер может удалить данные, если на диске закончится место.</p>

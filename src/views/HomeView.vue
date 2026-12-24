@@ -11,7 +11,6 @@ import { noteEntry, projectEntry, recentEntries } from '@/lib/palette'
 import { prefs } from '@/lib/prefs'
 import { useSelectedTask } from '@/lib/selected-task'
 import { sortTasks, type TaskGroup } from '@/lib/task-query'
-import { link } from '@/lib/sync/engine'
 import { ui } from '@/lib/ui'
 import HomeList from '@/components/HomeList.vue'
 import KeyCombo from '@/components/KeyCombo.vue'
@@ -71,7 +70,7 @@ const hasSide = computed(() => pinned.value.length + favorites.value.length + re
         <div v-if="backupDue" class="reminder" role="status">
           <p>
             {{ prefs.backupAt ? `Последняя копия сделана ${formatMoment(prefs.backupAt)}.` : 'Копии данных ещё нет.' }}
-            {{ link ? 'Копия поможет, если записи случайно удалятся на всех устройствах.' : 'Записи хранятся только в этом браузере.' }}
+            Она поможет, если записи случайно удалятся на всех устройствах.
           </p>
           <RouterLink class="btn" to="/settings">Сделать копию</RouterLink>
           <button class="btn" type="button" @click="snoozeBackup">Напомнить завтра</button>

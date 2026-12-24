@@ -24,6 +24,8 @@ export function keepUnsaved(rescue: Omit<Rescue, 'at'>) {
   }
 }
 
+export const forgetUnsaved = () => localStorage.removeItem(KEY)
+
 export async function restoreUnsaved() {
   try {
     const raw = localStorage.getItem(KEY)

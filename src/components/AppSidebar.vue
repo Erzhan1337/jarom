@@ -29,8 +29,8 @@ function openQuick(name: 'paletteOpen' | 'captureOpen') {
   ui[name] = true
 }
 
-// Без связи всё сохраняется и отправится само, а с этими ошибками нужно разбираться.
-const stopped = computed(() => problem.value === 'auth' || problem.value === 'key')
+// Без связи всё сохраняется и отправится само, а с этой ошибкой нужно разбираться.
+const stopped = computed(() => problem.value === 'key')
 const syncText = computed(() => (stopped.value ? 'Синхронизация стоит' : problem.value ? 'Нет связи с сервером' : 'Синхронизировано'))
 
 // На узком экране панель выезжает поверх и всегда показывает подписи.

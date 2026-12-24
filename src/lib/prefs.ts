@@ -64,6 +64,12 @@ function load(): Prefs {
 // Здесь только настройки вида и id недавних записей. Сами записи и тем более секреты в localStorage не хранятся.
 export const prefs = reactive(load())
 
+/** После выхода не должно остаться следов чужих записей: ни недавних, ни текста в фильтрах. */
+export function forgetPrefs() {
+  const { theme, sidebarCollapsed } = prefs
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, sidebarCollapsed }))
+}
+
 function applyTheme() {
   const light = prefs.theme === 'system' ? systemLight.matches : prefs.theme === 'light'
   document.documentElement.dataset.theme = light ? 'light' : 'dark'

@@ -3,19 +3,28 @@ import { db } from '@/db'
 import { liveList } from '@/db/live'
 import { notes } from '@/db/notes'
 import { projects } from '@/db/projects'
-import { applyChanges, findChanges, markAccepted, markSent, removeLink, resetSync, saveLink } from '@/db/sync'
+import { tasks } from '@/db/tasks'
+import { applyChanges, findChanges, markAccepted, markSent, resetSync, saveLink, wipe } from '@/db/sync'
 import { toBase64 } from '@/lib/base64'
+import { confirmAction } from '@/lib/confirm'
 import { openNote } from '@/lib/note-actions'
 import { noteTitle } from '@/lib/note-text'
-import { tasks } from '@/db/tasks'
+import { forgetPrefs } from '@/lib/prefs'
+import { forgetUnsaved } from '@/lib/rescue'
 import { toast } from '@/lib/toast'
+import { router } from '@/router'
 import { SyncError, checkToken, claim, pull, push, type Access, type Change, type Problem } from './api'
 
 const links = liveList(() => db.sync.toArray())
-/** Есть, пока синхронизация подключена. */
+/** Есть, пока в этом браузере выполнен вход. */
 export const link = computed(() => links.value?.[0])
 export const syncing = ref(false)
 export const problem = ref<Problem>()
+
+export const SERVER = import.meta.env.VITE_SYNC_URL
+
+/** undefined, пока база не ответила. Если сервер перестал принимать пропуск, нужно войти заново. */
+export const signedIn = computed(() => (links.value ? !!link.value && problem.value !== 'auth' : undefined))
 
 const BATCH_ITEMS = 300
 const BATCH_CHARS = 1_000_000
@@ -115,8 +124,12 @@ function sendPending() {
 
 export function startSync() {
   watch([projects, tasks, notes], sendSoon)
-  // Подключение читается из базы не сразу.
-  watch(() => link.value?.token, (token) => token && void syncNow())
+  // Вход читается из базы не сразу.
+  watch(() => link.value?.token, (token, before) => {
+    if (token) void syncNow()
+    // Вышли, возможно, в другой вкладке: перезагрузка убирает записи и из памяти.
+    else if (before) location.reload()
+  })
 
   for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => (activeAt = Date.now()), { passive: true, capture: true })
   window.addEventListener('online', () => void syncNow())
@@ -132,29 +145,45 @@ export function startSync() {
   }, MINUTE)
 }
 
-async function accessFor(url: string, password: string, salt: string): Promise<Access> {
+async function accessFor(password: string, salt: string): Promise<Access> {
   const { KDF, deriveBytes } = await import('@/lib/argon2')
   const bytes = await deriveBytes(password, salt, KDF, 64)
   const key = await crypto.subtle.importKey('raw', bytes.subarray(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt'])
-  return { url, key, token: toBase64(bytes.slice(32)) }
+  return { url: SERVER, key, token: toBase64(bytes.slice(32)) }
 }
 
-/** Занимает пустой сервер новым паролем. false: его успели занять. */
-export async function connectNew(url: string, password: string): Promise<boolean> {
+/** Первый вход задаёт пароль. false: его успели задать раньше. */
+export async function signUp(password: string): Promise<boolean> {
   const salt = toBase64(crypto.getRandomValues(new Uint8Array(16)))
-  const access = await accessFor(url, password, salt)
-  if (!(await claim(url, salt, access.token))) return false
+  const access = await accessFor(password, salt)
+  if (!(await claim(SERVER, salt, access.token))) return false
   await saveLink(access)
+  problem.value = undefined
   return true
 }
 
-export async function connectExisting(url: string, password: string, salt: string) {
-  const access = await accessFor(url, password, salt)
+export async function signIn(password: string, salt: string) {
+  const access = await accessFor(password, salt)
   await checkToken(access)
   await saveLink(access)
+  problem.value = undefined
 }
 
-export async function disconnect() {
-  await removeLink()
-  problem.value = undefined
+/** Отправляет последние правки и убирает записи из этого браузера. На сервере они остаются. */
+export async function signOut() {
+  await syncNow()
+  const unsent = (await findChanges()).filter(({ key }) => !key.startsWith('counters:')).length
+  if (unsent) {
+    const yes = await confirmAction({
+      title: 'Выйти и потерять правки?',
+      text: `Не отправлено на сервер записей: ${unsent}. После выхода вернуть их будет нельзя. Дождитесь связи или скачайте резервную копию.`,
+      action: 'Выйти без них',
+    })
+    if (!yes) return
+  }
+  forgetPrefs()
+  forgetUnsaved()
+  await router.replace('/')
+  // Ждём идущий обмен: иначе полученное им осталось бы в браузере после выхода.
+  await navigator.locks.request('jarom-sync', wipe)
 }

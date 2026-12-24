@@ -4,6 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // Не больше 120 запросов в минуту с одного адреса. Обычной работе хватает двух десятков.
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1", "simple": { "limit": 120, "period": 60 } }],
   "vars": {
     // Откуда сайту разрешено обращаться к серверу. Для своего домена допишите его через запятую.
     "ALLOWED_ORIGINS": "https://erzhan1337.github.io"

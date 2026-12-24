@@ -73,10 +73,11 @@ export async function saveLink(link: Omit<SyncLink, 'id' | 'cursor'>) {
   })
 }
 
-export async function removeLink() {
-  await db.transaction('rw', db.synced, db.sync, async () => {
-    await db.synced.clear()
-    await db.sync.clear()
+/** Убирает из браузера все записи вместе со входом. */
+export async function wipe() {
+  const tables = [...records, db.synced, db.sync]
+  await db.transaction('rw', tables, async () => {
+    for (const table of tables) await table.clear()
   })
 }
 
